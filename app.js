@@ -1,135 +1,142 @@
-alert("APP.JS IS RUNNING");
+console.log("APP.JS STARTED");
+
 
 window.addEventListener("DOMContentLoaded", function () {
 
-  const databaseStatus =
-    document.getElementById("databaseStatus");
+  alert("STEP 1: DOM LOADED");
+
 
   const cardStage =
     document.getElementById("cardStage");
 
+  const databaseStatus =
+    document.getElementById("databaseStatus");
 
-  let message = "";
+
+  if (!cardStage) {
+
+    alert("ERROR: cardStage not found");
+
+    return;
+
+  }
+
+
+  alert("STEP 2: cardStage FOUND");
+
+
+  if (!databaseStatus) {
+
+    alert("ERROR: databaseStatus not found");
+
+    return;
+
+  }
+
+
+  alert("STEP 3: databaseStatus FOUND");
+
 
   if (
     typeof rollDatabase === "undefined"
   ) {
 
-    message =
-      "rollDatabase is UNDEFINED";
+    databaseStatus.textContent =
+      "ERROR: rollDatabase is undefined";
+
+
+    cardStage.innerHTML = `
+      <div class="loading-card">
+        ERROR: rollDatabase is undefined
+      </div>
+    `;
+
+
+    alert("ERROR: rollDatabase is undefined");
+
+    return;
 
   }
 
-  else if (
+
+  alert("STEP 4: rollDatabase EXISTS");
+
+
+  if (
     !Array.isArray(rollDatabase)
   ) {
 
-    message =
-      "rollDatabase exists, but is NOT an array";
-
-  }
-
-  else {
-
-    const total =
-      rollDatabase.length;
-
-
-    const first =
-      rollDatabase[0];
-
-
-    const firstTenTypes =
-      rollDatabase
-        .slice(0, 10)
-        .map(function (entry) {
-
-          return entry?.type;
-
-        });
-
-
-    const characterCount =
-      rollDatabase.filter(function (entry) {
-
-        return entry?.type === "character";
-
-      }).length;
-
-
-    const currencyCount =
-      rollDatabase.filter(function (entry) {
-
-        return entry?.type === "currency";
-
-      }).length;
-
-
-    const emptyCount =
-      rollDatabase.filter(function (entry) {
-
-        return entry?.type === "empty";
-
-      }).length;
-
-
-    message =
-      "TOTAL: "
-      +
-      total
-      +
-      "\n\nCHARACTERS: "
-      +
-      characterCount
-      +
-      "\nCURRENCY: "
-      +
-      currencyCount
-      +
-      "\nEMPTY: "
-      +
-      emptyCount
-      +
-      "\n\nFIRST ENTRY:\n"
-      +
-      JSON.stringify(first, null, 2)
-      +
-      "\n\nFIRST 10 TYPES:\n"
-      +
-      JSON.stringify(firstTenTypes);
-
-  }
-
-
-  alert(message);
-
-
-  if (databaseStatus) {
-
     databaseStatus.textContent =
-      message.replaceAll("\n", " • ");
+      "ERROR: rollDatabase exists but is not an array";
+
+
+    alert(
+      "ERROR: rollDatabase is not an array"
+    );
+
+    return;
 
   }
 
 
-  if (cardStage) {
+  alert(
+    "STEP 5: rollDatabase has "
+    +
+    rollDatabase.length
+    +
+    " entries"
+  );
 
-    cardStage.innerHTML = `
 
-      <div class="loading-card">
+  const characters =
+    rollDatabase.filter(function (entry) {
 
-        <span>✓</span>
+      return (
+        entry
+        &&
+        entry.type === "character"
+      );
 
-        DATABASE TEST COMPLETE
+    });
 
-        <br><br>
 
-        Check the alert.
+  alert(
+    "STEP 6: found "
+    +
+    characters.length
+    +
+    " characters"
+  );
 
-      </div>
 
-    `;
+  databaseStatus.textContent =
+    rollDatabase.length
+    +
+    " roll entries • "
+    +
+    characters.length
+    +
+    " characters";
 
-  }
+
+  cardStage.innerHTML = `
+
+    <div class="loading-card">
+
+      <span>✓</span>
+
+      DATABASE CONNECTION WORKS
+
+      <br><br>
+
+      ${rollDatabase.length} total entries
+
+      <br>
+
+      ${characters.length} characters
+
+    </div>
+
+  `;
 
 });
