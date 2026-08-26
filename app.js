@@ -1,7 +1,7 @@
 /*
 ========================================================
 PRIVATE GACHA
-STABLE MOBILE CORE
+SINGLE CARD PAGER VERSION
 ========================================================
 */
 
@@ -18,16 +18,12 @@ let currentCardIndex = 0;
 
 
 /*
-Manual mobile dragging variables.
+Touch gesture.
 */
 
-let dragActive = false;
+let touchStartX = 0;
 
-let dragStartX = 0;
-
-let dragStartScrollLeft = 0;
-
-let dragMoved = false;
+let touchStartY = 0;
 
 
 
@@ -164,7 +160,7 @@ const BADGES = {
         cost: 5000,
         effects: [
           "+3 Wishlist Slots",
-          "Unlock Silver Badge"
+          "Unlock Silver"
         ]
       },
 
@@ -240,47 +236,47 @@ const BADGES = {
         cost: 10000,
         effects: [
           "+55% Wish spawn chance",
-          "Unlock Gold Badge"
+          "Unlock Gold"
         ]
       },
 
       {
         cost: 25000,
         effects: [
-          "+80% Wish spawn chance",
-          "+120% Starwish bonus"
+          "+80% Wish chance",
+          "+120% Starwish chance"
         ]
       },
 
       {
         cost: 50000,
         effects: [
-          "+100% Wish spawn chance",
-          "+180% Starwish bonus"
+          "+100% Wish chance",
+          "+180% Starwish chance"
         ]
       },
 
       {
         cost: 150000,
         effects: [
-          "+50% Wish spawn chance",
-          "+100% Starwish bonus"
+          "+50% Wish chance",
+          "+100% Starwish chance"
         ]
       },
 
       {
         cost: 450000,
         effects: [
-          "+50% Wish spawn chance",
-          "+100% Starwish bonus"
+          "+50% Wish chance",
+          "+100% Starwish chance"
         ]
       },
 
       {
         cost: 1350000,
         effects: [
-          "+50% Wish spawn chance",
-          "+100% Starwish bonus"
+          "+50% Wish chance",
+          "+100% Starwish chance"
         ]
       }
 
@@ -336,7 +332,7 @@ const BADGES = {
         cost: 100000,
         effects: [
           "-20% Reaction Cost",
-          "Upgrade the lowest eligible Reaction once per Round"
+          "Upgrade lowest eligible Reaction"
         ]
       },
 
@@ -381,21 +377,21 @@ const BADGES = {
       {
         cost: 10000,
         effects: [
-          "+2 Rolls per Round"
+          "+2 Rolls"
         ]
       },
 
       {
         cost: 20000,
         effects: [
-          "+3 Rolls per Round"
+          "+3 Rolls"
         ]
       },
 
       {
         cost: 40000,
         effects: [
-          "+5 Rolls per Round",
+          "+5 Rolls",
           "Unlock Ruby"
         ]
       },
@@ -403,14 +399,14 @@ const BADGES = {
       {
         cost: 100000,
         effects: [
-          "+8 Rolls per Round"
+          "+8 Rolls"
         ]
       },
 
       {
         cost: 200000,
         effects: [
-          "+10 Rolls per Round",
+          "+10 Rolls",
           "Roll Currency doubles"
         ]
       },
@@ -418,21 +414,21 @@ const BADGES = {
       {
         cost: 600000,
         effects: [
-          "+10 Rolls per Round"
+          "+10 Rolls"
         ]
       },
 
       {
         cost: 1800000,
         effects: [
-          "+10 Rolls per Round"
+          "+10 Rolls"
         ]
       },
 
       {
         cost: 5400000,
         effects: [
-          "+10 Rolls per Round"
+          "+10 Rolls"
         ]
       }
 
@@ -456,7 +452,7 @@ const BADGES = {
       {
         cost: 20000,
         effects: [
-          "Claims regenerate every 4 Rounds"
+          "Claim every 4 Rounds"
         ]
       },
 
@@ -478,7 +474,7 @@ const BADGES = {
       {
         cost: 200000,
         effects: [
-          "Claims regenerate every 3 Rounds"
+          "Claim every 3 Rounds"
         ]
       },
 
@@ -607,21 +603,21 @@ const BADGES = {
         cost: 80000,
         effects: [
           "Unlock Spheres",
-          "+2 Sphere draws when claiming"
+          "+2 Sphere draws on Claim"
         ]
       },
 
       {
         cost: 160000,
         effects: [
-          "+3 Sphere draws when claiming"
+          "+3 Sphere draws on Claim"
         ]
       },
 
       {
         cost: 320000,
         effects: [
-          "+5 Sphere draws when claiming",
+          "+5 Sphere draws on Claim",
           "Unlock Obsidian"
         ]
       },
@@ -629,7 +625,7 @@ const BADGES = {
       {
         cost: 800000,
         effects: [
-          "+5 Sphere draws when claiming a Wish",
+          "+5 Sphere draws on Wished Claim",
           "Unlock Rainbow Spheres"
         ]
       },
@@ -637,8 +633,7 @@ const BADGES = {
       {
         cost: 1600000,
         effects: [
-          "+10 Sphere draws when claiming",
-          "Blue Spheres become rarer"
+          "+10 Sphere draws on Claim"
         ]
       },
 
@@ -718,21 +713,21 @@ const BADGES = {
       {
         cost: 9600000,
         effects: [
-          "Remove +1–100 Currency entries"
+          "Remove +1–100 Currency"
         ]
       },
 
       {
         cost: 28800000,
         effects: [
-          "Remove +101–200 Currency entries"
+          "Remove +101–200 Currency"
         ]
       },
 
       {
         cost: 86400000,
         effects: [
-          "Remove +201–300 Currency entries"
+          "Remove +201–300 Currency"
         ]
       }
 
@@ -751,9 +746,10 @@ NEW PLAYER
 */
 
 
-function makeNewPlayer() {
+function createFreshPlayer() {
 
   return {
+
 
     currency: {
 
@@ -880,14 +876,7 @@ function makeNewPlayer() {
     },
 
 
-    upgrades: {},
-
-
-    tower: {
-
-      currentFloor: 1
-
-    }
+    upgrades: {}
 
   };
 
@@ -897,21 +886,36 @@ function makeNewPlayer() {
 
 /*
 ========================================================
-SAVE MIGRATION
+SAVE NAME
+========================================================
+*/
+
+
+function getSaveName(slot) {
+
+  return "privateGachaSave_" + slot;
+
+}
+
+
+
+/*
+========================================================
+REPAIR OLD SAVE
 ========================================================
 */
 
 
 function repairPlayer() {
 
-  if (!player) {
-    return;
-  }
+  const fresh =
+    createFreshPlayer();
 
 
   if (!player.currency) {
 
-    player.currency = {};
+    player.currency =
+      fresh.currency;
 
   }
 
@@ -939,7 +943,8 @@ function repairPlayer() {
 
   if (!player.rounds) {
 
-    player.rounds = {};
+    player.rounds =
+      fresh.rounds;
 
   }
 
@@ -968,7 +973,8 @@ function repairPlayer() {
 
   if (!player.claims) {
 
-    player.claims = {};
+    player.claims =
+      fresh.claims;
 
   }
 
@@ -1004,7 +1010,8 @@ function repairPlayer() {
 
   if (!player.storedClaims) {
 
-    player.storedClaims = {};
+    player.storedClaims =
+      fresh.storedClaims;
 
   }
 
@@ -1063,6 +1070,7 @@ function repairPlayer() {
   }
 
 
+
   if (!player.keys) {
 
     player.keys = {};
@@ -1073,22 +1081,23 @@ function repairPlayer() {
 
   if (!player.badges) {
 
-    player.badges = {};
+    player.badges =
+      fresh.badges;
 
   }
 
 
   for (
-    const id
-    of Object.keys(BADGES)
+    const badgeId
+    of Object.keys(fresh.badges)
   ) {
 
     if (
-      typeof player.badges[id]
+      typeof player.badges[badgeId]
       !== "number"
     ) {
 
-      player.badges[id] = 0;
+      player.badges[badgeId] = 0;
 
     }
 
@@ -1098,27 +1107,8 @@ function repairPlayer() {
 
   if (!player.reactionPower) {
 
-    player.reactionPower = {};
-
-  }
-
-
-  if (
-    typeof player.reactionPower.current
-    !== "number"
-  ) {
-
-    player.reactionPower.current = 100;
-
-  }
-
-
-  if (
-    typeof player.reactionPower.maximum
-    !== "number"
-  ) {
-
-    player.reactionPower.maximum = 100;
+    player.reactionPower =
+      fresh.reactionPower;
 
   }
 
@@ -1126,22 +1116,17 @@ function repairPlayer() {
 
   if (!player.sphereInventory) {
 
-    player.sphereInventory = {};
+    player.sphereInventory =
+      fresh.sphereInventory;
 
   }
 
 
   for (
     const color
-    of [
-      "blue",
-      "teal",
-      "green",
-      "yellow",
-      "orange",
-      "red",
-      "rainbow"
-    ]
+    of Object.keys(
+      fresh.sphereInventory
+    )
   ) {
 
     if (
@@ -1159,7 +1144,8 @@ function repairPlayer() {
 
   if (!player.starwishTrading) {
 
-    player.starwishTrading = {};
+    player.starwishTrading =
+      fresh.starwishTrading;
 
   }
 
@@ -1189,33 +1175,17 @@ function repairPlayer() {
 
   if (!player.statistics) {
 
-    player.statistics = {};
+    player.statistics =
+      fresh.statistics;
 
   }
 
 
-  const stats = [
-
-    "totalRolls",
-
-    "totalClaims",
-
-    "totalCharactersSeen",
-
-    "totalCurrencyEarned",
-
-    "totalCurrencySpent",
-
-    "totalReactions",
-
-    "totalSphereDraws"
-
-  ];
-
-
   for (
     const stat
-    of stats
+    of Object.keys(
+      fresh.statistics
+    )
   ) {
 
     if (
@@ -1228,6 +1198,7 @@ function repairPlayer() {
     }
 
   }
+
 
 
   if (!player.upgrades) {
@@ -1245,7 +1216,7 @@ function repairPlayer() {
 
 /*
 ========================================================
-BADGE BONUSES
+BONUSES
 ========================================================
 */
 
@@ -1268,17 +1239,17 @@ function recalculateBonuses() {
 
   let reactionCost = 100;
 
-  let reactionMaximum = 100;
+  let reactionMax = 100;
 
   let reactionRegen = 1;
 
-  let rollsPerRound = 6;
+  let rolls = 6;
 
   let claimInterval = 5;
 
   let storedClaimCap = 0;
 
-  let rollCurrencyMultiplier = 1;
+  let currencyMultiplier = 1;
 
   let claimValueReward = false;
 
@@ -1293,12 +1264,10 @@ function recalculateBonuses() {
 
 
   /*
-  Bronze
+  BRONZE
   */
 
-  if (b.bronze >= 1) {
-    wishlistSlots += 2;
-  }
+  if (b.bronze >= 1) wishlistSlots += 2;
 
 
   if (b.bronze >= 2) {
@@ -1310,14 +1279,10 @@ function recalculateBonuses() {
   }
 
 
-  if (b.bronze >= 3) {
-    wishlistSlots += 3;
-  }
+  if (b.bronze >= 3) wishlistSlots += 3;
 
 
-  if (b.bronze >= 4) {
-    starwishSlots += 1;
-  }
+  if (b.bronze >= 4) starwishSlots += 1;
 
 
   if (b.bronze >= 5) {
@@ -1329,39 +1294,23 @@ function recalculateBonuses() {
   }
 
 
-  if (b.bronze >= 6) {
-    wishlistSlots += 10;
-  }
+  if (b.bronze >= 6) wishlistSlots += 10;
 
+  if (b.bronze >= 7) wishlistSlots += 15;
 
-  if (b.bronze >= 7) {
-    wishlistSlots += 15;
-  }
-
-
-  if (b.bronze >= 8) {
-    wishlistSlots += 20;
-  }
+  if (b.bronze >= 8) wishlistSlots += 20;
 
 
 
   /*
-  Silver
+  SILVER
   */
 
-  if (b.silver >= 1) {
-    wishSpawnBonus += 25;
-  }
+  if (b.silver >= 1) wishSpawnBonus += 25;
 
+  if (b.silver >= 2) wishSpawnBonus += 40;
 
-  if (b.silver >= 2) {
-    wishSpawnBonus += 40;
-  }
-
-
-  if (b.silver >= 3) {
-    wishSpawnBonus += 55;
-  }
+  if (b.silver >= 3) wishSpawnBonus += 55;
 
 
   if (b.silver >= 4) {
@@ -1411,24 +1360,19 @@ function recalculateBonuses() {
 
 
   /*
-  Gold
+  GOLD
   */
 
-  if (b.gold >= 1) {
-    reactionCost -= 10;
-  }
+  if (b.gold >= 1) reactionCost -= 10;
 
-
-  if (b.gold >= 2) {
-    reactionCost -= 10;
-  }
+  if (b.gold >= 2) reactionCost -= 10;
 
 
   if (b.gold >= 3) {
 
     reactionCost -= 10;
 
-    reactionMaximum += 10;
+    reactionMax += 10;
 
   }
 
@@ -1437,7 +1381,7 @@ function recalculateBonuses() {
 
     reactionCost -= 10;
 
-    reactionMaximum += 20;
+    reactionMax += 20;
 
   }
 
@@ -1451,167 +1395,98 @@ function recalculateBonuses() {
   }
 
 
-  if (b.gold >= 6) {
-    reactionMaximum += 10;
-  }
+  if (b.gold >= 6) reactionMax += 10;
 
+  if (b.gold >= 7) reactionMax += 10;
 
-  if (b.gold >= 7) {
-    reactionMaximum += 10;
-  }
-
-
-  if (b.gold >= 8) {
-    reactionMaximum += 10;
-  }
+  if (b.gold >= 8) reactionMax += 10;
 
 
 
   /*
-  Sapphire
+  SAPPHIRE
   */
 
-  if (b.sapphire >= 1) {
-    rollsPerRound += 2;
-  }
+  if (b.sapphire >= 1) rolls += 2;
 
+  if (b.sapphire >= 2) rolls += 3;
 
-  if (b.sapphire >= 2) {
-    rollsPerRound += 3;
-  }
+  if (b.sapphire >= 3) rolls += 5;
 
-
-  if (b.sapphire >= 3) {
-    rollsPerRound += 5;
-  }
-
-
-  if (b.sapphire >= 4) {
-    rollsPerRound += 8;
-  }
+  if (b.sapphire >= 4) rolls += 8;
 
 
   if (b.sapphire >= 5) {
 
-    rollsPerRound += 10;
+    rolls += 10;
 
-    rollCurrencyMultiplier = 2;
+    currencyMultiplier = 2;
 
   }
 
 
-  if (b.sapphire >= 6) {
-    rollsPerRound += 10;
-  }
+  if (b.sapphire >= 6) rolls += 10;
 
+  if (b.sapphire >= 7) rolls += 10;
 
-  if (b.sapphire >= 7) {
-    rollsPerRound += 10;
-  }
-
-
-  if (b.sapphire >= 8) {
-    rollsPerRound += 10;
-  }
+  if (b.sapphire >= 8) rolls += 10;
 
 
 
   /*
-  Ruby
+  RUBY
   */
 
-  if (b.ruby >= 1) {
-    claimInterval = 4;
-  }
+  if (b.ruby >= 1) claimInterval = 4;
 
+  if (b.ruby >= 2) storedClaimCap += 1;
 
-  if (b.ruby >= 2) {
-    storedClaimCap += 1;
-  }
+  if (b.ruby >= 3) storedClaimCap += 1;
 
+  if (b.ruby >= 4) claimInterval = 3;
 
-  if (b.ruby >= 3) {
-    storedClaimCap += 1;
-  }
+  if (b.ruby >= 5) storedClaimCap += 1;
 
+  if (b.ruby >= 6) storedClaimCap += 1;
 
-  if (b.ruby >= 4) {
-    claimInterval = 3;
-  }
+  if (b.ruby >= 7) storedClaimCap += 1;
 
-
-  if (b.ruby >= 5) {
-    storedClaimCap += 1;
-  }
-
-
-  if (b.ruby >= 6) {
-    storedClaimCap += 1;
-  }
-
-
-  if (b.ruby >= 7) {
-    storedClaimCap += 1;
-  }
-
-
-  if (b.ruby >= 8) {
-    storedClaimCap += 1;
-  }
+  if (b.ruby >= 8) storedClaimCap += 1;
 
 
 
   /*
-  Emerald
+  EMERALD
   */
 
-  if (b.emerald >= 1) {
-    reactionRegen += 2;
-  }
+  if (b.emerald >= 1) reactionRegen += 2;
 
-
-  if (b.emerald >= 2) {
-    reactionRegen += 3;
-  }
+  if (b.emerald >= 2) reactionRegen += 3;
 
 
   if (b.emerald >= 3) {
 
     reactionRegen += 3;
 
-    reactionMaximum += 10;
+    reactionMax += 10;
 
   }
 
 
-  if (b.emerald >= 4) {
-    reactionRegen += 2;
-  }
+  if (b.emerald >= 4) reactionRegen += 2;
 
+  if (b.emerald >= 5) reactionRegen += 5;
 
-  if (b.emerald >= 5) {
-    reactionRegen += 5;
-  }
+  if (b.emerald >= 6) reactionRegen += 5;
 
+  if (b.emerald >= 7) reactionRegen += 5;
 
-  if (b.emerald >= 6) {
-    reactionRegen += 5;
-  }
-
-
-  if (b.emerald >= 7) {
-    reactionRegen += 5;
-  }
-
-
-  if (b.emerald >= 8) {
-    reactionRegen += 5;
-  }
+  if (b.emerald >= 8) reactionRegen += 5;
 
 
 
   /*
-  Diamond
+  DIAMOND
   */
 
   if (b.diamond >= 1) {
@@ -1623,29 +1498,18 @@ function recalculateBonuses() {
   }
 
 
-  if (b.diamond >= 2) {
-    sphereClaimDraws += 3;
-  }
+  if (b.diamond >= 2) sphereClaimDraws += 3;
 
+  if (b.diamond >= 3) sphereClaimDraws += 5;
 
-  if (b.diamond >= 3) {
-    sphereClaimDraws += 5;
-  }
+  if (b.diamond >= 4) wishedSphereBonus += 5;
 
-
-  if (b.diamond >= 4) {
-    wishedSphereBonus += 5;
-  }
-
-
-  if (b.diamond >= 5) {
-    sphereClaimDraws += 10;
-  }
+  if (b.diamond >= 5) sphereClaimDraws += 10;
 
 
 
   /*
-  Starwish trades are permanent.
+  STARWISH TRADES
   */
 
   wishlistSlots -=
@@ -1689,7 +1553,7 @@ function recalculateBonuses() {
 
     claimInterval,
 
-    rollCurrencyMultiplier,
+    currencyMultiplier,
 
     claimValueReward,
 
@@ -1705,7 +1569,7 @@ function recalculateBonuses() {
 
 
   player.rounds.rollsPerRound =
-    rollsPerRound;
+    rolls;
 
 
   player.storedClaims.maximum =
@@ -1713,7 +1577,7 @@ function recalculateBonuses() {
 
 
   player.reactionPower.maximum =
-    reactionMaximum;
+    reactionMax;
 
 
   player.reactionPower.current =
@@ -1721,7 +1585,7 @@ function recalculateBonuses() {
 
       player.reactionPower.current,
 
-      player.reactionPower.maximum
+      reactionMax
 
     );
 
@@ -1731,14 +1595,58 @@ function recalculateBonuses() {
 
 /*
 ========================================================
-SAVE FILE NAME
+DATABASE HELPERS
 ========================================================
 */
 
 
-function getSaveName(slot) {
+function getRollDatabase() {
 
-  return "privateGachaSave_" + slot;
+  if (
+    typeof rollDatabase !== "undefined"
+    &&
+    Array.isArray(rollDatabase)
+  ) {
+
+    return rollDatabase;
+
+  }
+
+
+  return [];
+
+}
+
+
+
+function getCharacterEntries() {
+
+  const pool =
+    getRollDatabase();
+
+
+  const characters = [];
+
+
+  for (
+    const entry
+    of pool
+  ) {
+
+    if (
+      entry
+      &&
+      entry.type === "character"
+    ) {
+
+      characters.push(entry);
+
+    }
+
+  }
+
+
+  return characters;
 
 }
 
@@ -1746,7 +1654,7 @@ function getSaveName(slot) {
 
 /*
 ========================================================
-LOAD
+LOAD SAVE
 ========================================================
 */
 
@@ -1771,7 +1679,7 @@ function loadSave(slot) {
     catch {
 
       player =
-        makeNewPlayer();
+        createFreshPlayer();
 
     }
 
@@ -1780,7 +1688,7 @@ function loadSave(slot) {
   else {
 
     player =
-      makeNewPlayer();
+      createFreshPlayer();
 
   }
 
@@ -1831,7 +1739,10 @@ function loadSave(slot) {
   }
 
 
-  renderRollDeck();
+  currentCardIndex = 0;
+
+
+  renderCurrentCard();
 
   updateAllDisplays();
 
@@ -1896,30 +1807,9 @@ function saveGame(
 
 /*
 ========================================================
-SAVE SELECT
+SAVE CARDS
 ========================================================
 */
-
-
-function showSaveScreen() {
-
-  saveGame();
-
-
-  document
-    .getElementById("gameScreen")
-    .classList.add("hidden");
-
-
-  document
-    .getElementById("saveScreen")
-    .classList.remove("hidden");
-
-
-  updateSaveCards();
-
-}
-
 
 
 function updateSaveCards() {
@@ -1987,7 +1877,7 @@ function updateSaveCards() {
 
         +
 
-        formatNumber(
+        (
           save.rounds?.current
           ??
           1
@@ -1999,7 +1889,7 @@ function updateSaveCards() {
 
         +
 
-        formatNumber(
+        (
           save.claimedCharacters?.length
           ??
           0
@@ -2042,6 +1932,34 @@ function updateSaveCards() {
 
 /*
 ========================================================
+SAVE SELECT
+========================================================
+*/
+
+
+function showSaveScreen() {
+
+  saveGame();
+
+
+  document
+    .getElementById("gameScreen")
+    .classList.add("hidden");
+
+
+  document
+    .getElementById("saveScreen")
+    .classList.remove("hidden");
+
+
+  updateSaveCards();
+
+}
+
+
+
+/*
+========================================================
 SAVE OPTIONS
 ========================================================
 */
@@ -2066,10 +1984,10 @@ function openSaveMenu(slot) {
 }
 
 
+
 function closeSaveMenu() {
 
-  selectedSaveSlot =
-    null;
+  selectedSaveSlot = null;
 
 
   document
@@ -2077,6 +1995,7 @@ function closeSaveMenu() {
     .classList.add("hidden");
 
 }
+
 
 
 function overwriteSelectedSave() {
@@ -2119,6 +2038,7 @@ function overwriteSelectedSave() {
   updateSaveCards();
 
 }
+
 
 
 function resetSelectedSave() {
@@ -2166,7 +2086,7 @@ function resetSelectedSave() {
 
 /*
 ========================================================
-NAVIGATION
+PAGE NAVIGATION
 ========================================================
 */
 
@@ -2240,20 +2160,7 @@ function showPage(
 
     renderWishlist();
 
-
-    const input =
-      document.getElementById(
-        "wishlistSearch"
-      );
-
-
-    if (input) {
-
-      searchWishlistCharacters(
-        input.value
-      );
-
-    }
+    renderSearchResults("");
 
   }
 
@@ -2290,212 +2197,15 @@ function showPage(
 
 /*
 ========================================================
-ROUND
+EFFECTIVE ROLLPOOL
 ========================================================
 */
-
-
-function startNextRound() {
-
-  player.rounds.current += 1;
-
-
-  recalculateBonuses();
-
-
-  const messages = [];
-
-
-  /*
-  Claim regeneration.
-  */
-
-  if (
-
-    player.rounds.current
-
-    %
-
-    player.upgrades
-      .claimInterval
-
-    ===
-
-    0
-
-  ) {
-
-    regenerateClaim();
-
-
-    messages.push(
-      "+1 Claim"
-    );
-
-  }
-
-
-  /*
-  Emerald IV.
-  */
-
-  if (
-
-    player.badges.emerald >= 4
-
-    &&
-
-    player.rounds.current % 5 === 0
-
-  ) {
-
-    player.currency.kakera +=
-      50;
-
-
-    player.statistics
-      .totalCurrencyEarned +=
-      50;
-
-
-    messages.push(
-      "+50 ◈"
-    );
-
-  }
-
-
-  /*
-  Reaction Power regeneration.
-  */
-
-  player.reactionPower.current =
-    Math.min(
-
-      player.reactionPower.maximum,
-
-      player.reactionPower.current
-
-      +
-
-      player.upgrades
-        .reactionRegen
-
-    );
-
-
-  generateRound();
-
-
-  renderRollDeck();
-
-  updateAllDisplays();
-
-  saveGame();
-
-
-  showRoundNotice(
-    messages.join(" · ")
-  );
-
-}
-
-
-
-/*
-========================================================
-CLAIM REGENERATION
-========================================================
-*/
-
-
-function regenerateClaim() {
-
-  if (
-    player.claims.available < 1
-  ) {
-
-    player.claims.available = 1;
-
-    return;
-
-  }
-
-
-  if (
-
-    player.storedClaims.current
-
-    <
-
-    player.storedClaims.maximum
-
-  ) {
-
-    player.storedClaims.current += 1;
-
-  }
-
-}
-
-
-
-/*
-========================================================
-ROLLPOOL
-========================================================
-*/
-
-
-function getBaseRollPool() {
-
-  if (
-    typeof rollDatabase
-    === "undefined"
-    ||
-    !Array.isArray(
-      rollDatabase
-    )
-  ) {
-
-    return [];
-
-  }
-
-
-  return rollDatabase;
-
-}
-
-
-
-function getCharacterEntries() {
-
-  return getBaseRollPool()
-    .filter(
-
-      function (entry) {
-
-        return (
-          entry
-          &&
-          entry.type
-          ===
-          "character"
-        );
-
-      }
-
-    );
-
-}
-
 
 
 function getEffectiveRollPool() {
 
   const pool =
-    getBaseRollPool();
+    getRollDatabase();
 
 
   const obsidian =
@@ -2503,11 +2213,14 @@ function getEffectiveRollPool() {
 
 
   const emptyRemoval =
+
     Math.min(
       obsidian,
       5
     )
+
     *
+
     200;
 
 
@@ -2537,6 +2250,7 @@ function getEffectiveRollPool() {
       if (
         entry.type === "currency"
       ) {
+
 
         if (
           obsidian >= 6
@@ -2591,7 +2305,7 @@ function getEffectiveRollPool() {
 
 /*
 ========================================================
-WEIGHTED ROLL
+ROLL CHOICE
 ========================================================
 */
 
@@ -2614,82 +2328,84 @@ function chooseRollResult() {
   let totalWeight = 0;
 
 
-  const weighted =
-    pool.map(
-
-      function (entry) {
-
-        let weight = 1;
+  const weighted = [];
 
 
-        if (
-          entry.type === "character"
-        ) {
+  for (
+    const entry
+    of pool
+  ) {
 
-          if (
-            player.wishlist.includes(
-              entry.id
-            )
-          ) {
-
-            weight *=
-
-              1
-
-              +
-
-              (
-                player.upgrades
-                  .wishSpawnBonus
-                /
-                100
-              );
-
-          }
+    let weight = 1;
 
 
-          if (
-            player.starwishes.includes(
-              entry.id
-            )
-          ) {
-
-            weight *=
-
-              1
-
-              +
-
-              (
-                player.upgrades
-                  .starwishSpawnBonus
-                /
-                100
-              );
-
-          }
-
-        }
+    if (
+      entry.type === "character"
+    ) {
 
 
-        totalWeight +=
-          weight;
+      if (
+        player.wishlist.includes(
+          entry.id
+        )
+      ) {
 
+        weight *=
 
-        return {
+          1
 
-          entry,
+          +
 
-          weight
-
-        };
+          (
+            player.upgrades
+              .wishSpawnBonus
+            /
+            100
+          );
 
       }
 
-    );
+
+      if (
+        player.starwishes.includes(
+          entry.id
+        )
+      ) {
+
+        weight *=
+
+          1
+
+          +
+
+          (
+            player.upgrades
+              .starwishSpawnBonus
+            /
+            100
+          );
+
+      }
+
+    }
 
 
-  let number =
+    totalWeight +=
+      weight;
+
+
+    weighted.push({
+
+      entry,
+
+      weight
+
+    });
+
+  }
+
+
+  let random =
     Math.random()
     *
     totalWeight;
@@ -2700,12 +2416,12 @@ function chooseRollResult() {
     of weighted
   ) {
 
-    number -=
+    random -=
       item.weight;
 
 
     if (
-      number <= 0
+      random <= 0
     ) {
 
       return item.entry;
@@ -2732,20 +2448,20 @@ GENERATE ROUND
 
 function generateRound() {
 
-  currentBatch = [];
-
-
   recalculateBonuses();
 
 
-  const rollCount =
+  currentBatch = [];
+
+
+  const count =
     player.rounds
       .rollsPerRound;
 
 
   for (
     let i = 0;
-    i < rollCount;
+    i < count;
     i++
   ) {
 
@@ -2764,10 +2480,6 @@ function generateRound() {
       );
 
 
-    /*
-    Character.
-    */
-
     if (
       result.type === "character"
     ) {
@@ -2775,10 +2487,6 @@ function generateRound() {
       player.statistics
         .totalCharactersSeen += 1;
 
-
-      /*
-      Wish currency bonus.
-      */
 
       if (
         player.wishlist.includes(
@@ -2789,27 +2497,21 @@ function generateRound() {
           .wishCurrencyBonus > 0
       ) {
 
-        player.currency.kakera +=
+        const bonus =
           player.upgrades
             .wishCurrencyBonus;
+
+
+        player.currency.kakera +=
+          bonus;
 
 
         player.statistics
           .totalCurrencyEarned +=
-          player.upgrades
-            .wishCurrencyBonus;
-
-
-        result.wishBonus =
-          player.upgrades
-            .wishCurrencyBonus;
+          bonus;
 
       }
 
-
-      /*
-      Reaction.
-      */
 
       if (
         Math.random() * 100
@@ -2818,16 +2520,12 @@ function generateRound() {
       ) {
 
         result.reaction =
-          makeReaction();
+          createReaction();
 
       }
 
     }
 
-
-    /*
-    Currency result.
-    */
 
     if (
       result.type === "currency"
@@ -2842,7 +2540,7 @@ function generateRound() {
         *
 
         player.upgrades
-          .rollCurrencyMultiplier;
+          .currencyMultiplier;
 
 
       player.currency.kakera +=
@@ -2889,296 +2587,91 @@ function generateRound() {
 
 /*
 ========================================================
-REACTIONS
+NEXT ROUND
 ========================================================
 */
 
 
-function makeReaction() {
+function startNextRound() {
 
-  const type =
-    weightedChoice(
-      REACTION_TYPES
-    );
+  player.rounds.current += 1;
 
 
-  let value = 0;
+  recalculateBonuses();
+
+
+  const messages = [];
 
 
   if (
-    type.id !== "white"
-    &&
-    type.id !== "black"
-  ) {
 
-    value =
-      randomInteger(
-        type.min,
-        type.max
-      );
+    player.rounds.current
 
-  }
+    %
 
-
-  return {
-
-    type: type.id,
-
-    name: type.name,
-
-    value,
-
-    collected: false
-
-  };
-
-}
-
-
-
-function upgradeLowestReaction() {
-
-  const order = [
-
-    "blue",
-
-    "teal",
-
-    "green",
-
-    "yellow"
-
-  ];
-
-
-  const next = {
-
-    blue: "teal",
-
-    teal: "green",
-
-    green: "yellow",
-
-    yellow: "orange"
-
-  };
-
-
-  for (
-    const color
-    of order
-  ) {
-
-    const result =
-      currentBatch.find(
-
-        function (entry) {
-
-          return (
-
-            entry.reaction
-
-            &&
-
-            entry.reaction.type
-            ===
-            color
-
-          );
-
-        }
-
-      );
-
-
-    if (result) {
-
-      const target =
-        REACTION_TYPES.find(
-
-          function (type) {
-
-            return (
-              type.id
-              ===
-              next[color]
-            );
-
-          }
-
-        );
-
-
-      result.reaction = {
-
-        type: target.id,
-
-        name: target.name,
-
-        value:
-          randomInteger(
-            target.min,
-            target.max
-          ),
-
-        collected: false
-
-      };
-
-
-      return;
-
-    }
-
-  }
-
-}
-
-
-
-function collectReaction(index) {
-
-  const result =
-    currentBatch[index];
-
-
-  if (
-    !result
-    ||
-    !result.reaction
-    ||
-    result.reaction.collected
-  ) {
-
-    return;
-
-  }
-
-
-  const cost =
     player.upgrades
-      .reactionCost;
+      .claimInterval
 
+    ===
 
-  if (
-    player.reactionPower.current
-    <
-    cost
+    0
+
   ) {
 
-    alert(
-      "Not enough Reaction Power."
+    regenerateClaim();
+
+
+    messages.push(
+      "+1 Claim"
     );
 
-    return;
-
   }
-
-
-  player.reactionPower.current -=
-    cost;
-
-
-  const reaction =
-    result.reaction;
-
-
-  let earned = 0;
 
 
   if (
-    reaction.type === "white"
+    player.badges.emerald >= 4
+    &&
+    player.rounds.current % 5 === 0
   ) {
 
-    const amount =
-      randomInteger(
-        3,
-        4
-      );
+    player.currency.kakera +=
+      50;
 
 
-    for (
-      let i = 0;
-      i < amount;
-      i++
-    ) {
-
-      earned +=
-        makeNormalReactionValue();
-
-    }
-
-  }
-
-  else if (
-    reaction.type === "black"
-  ) {
-
-    earned = 0;
-
-  }
-
-  else {
-
-    earned =
-      reaction.value;
+    messages.push(
+      "+50 ◈"
+    );
 
   }
 
 
-  player.currency.kakera +=
-    earned;
+  player.reactionPower.current =
+    Math.min(
+
+      player.reactionPower.maximum,
+
+      player.reactionPower.current
+
+      +
+
+      player.upgrades
+        .reactionRegen
+
+    );
 
 
-  player.statistics
-    .totalCurrencyEarned +=
-    earned;
+  generateRound();
 
 
-  player.statistics
-    .totalReactions += 1;
-
-
-  reaction.collected = true;
-
-
-  renderRollDeck();
+  renderCurrentCard();
 
   updateAllDisplays();
 
   saveGame();
 
-}
 
-
-
-function makeNormalReactionValue() {
-
-  const options =
-    REACTION_TYPES.filter(
-
-      function (type) {
-
-        return (
-          type.id !== "white"
-          &&
-          type.id !== "black"
-        );
-
-      }
-
-    );
-
-
-  const type =
-    weightedChoice(
-      options
-    );
-
-
-  return randomInteger(
-    type.min,
-    type.max
+  showRoundNotice(
+    messages.join(" · ")
   );
 
 }
@@ -3187,89 +2680,316 @@ function makeNormalReactionValue() {
 
 /*
 ========================================================
-RENDER ROLLS
+CLAIM REGENERATION
 ========================================================
 */
 
 
-function renderRollDeck() {
+function regenerateClaim() {
 
-  const rail =
-    document.getElementById(
-      "rollRail"
+  if (
+    player.claims.available < 1
+  ) {
+
+    player.claims.available = 1;
+
+    return;
+
+  }
+
+
+  if (
+
+    player.storedClaims.current
+
+    <
+
+    player.storedClaims.maximum
+
+  ) {
+
+    player.storedClaims.current += 1;
+
+  }
+
+}
+
+
+
+/*
+========================================================
+SINGLE CARD NAVIGATION
+========================================================
+*/
+
+
+function previousCard() {
+
+  if (
+    currentBatch.length === 0
+  ) {
+
+    return;
+
+  }
+
+
+  currentCardIndex =
+    Math.max(
+      0,
+      currentCardIndex - 1
     );
 
 
-  rail.innerHTML = "";
+  renderCurrentCard();
+
+}
 
 
-  currentBatch.forEach(
 
-    function (
-      result,
-      index
+function nextCard() {
+
+  if (
+    currentBatch.length === 0
+  ) {
+
+    return;
+
+  }
+
+
+  currentCardIndex =
+    Math.min(
+
+      currentBatch.length - 1,
+
+      currentCardIndex + 1
+
+    );
+
+
+  renderCurrentCard();
+
+}
+
+
+
+/*
+========================================================
+RENDER EXACTLY ONE CARD
+========================================================
+*/
+
+
+function renderCurrentCard() {
+
+  const stage =
+    document.getElementById(
+      "cardStage"
+    );
+
+
+  if (!stage) {
+    return;
+  }
+
+
+  stage.innerHTML = "";
+
+
+  if (
+    currentBatch.length === 0
+  ) {
+
+    stage.innerHTML = `
+
+      <div class="loading-card">
+
+        <span>◇</span>
+
+        No roll results were generated.
+
+      </div>
+
+    `;
+
+
+    setText(
+      "cardPosition",
+      "0 / 0"
+    );
+
+
+    return;
+
+  }
+
+
+  currentCardIndex =
+    Math.max(
+
+      0,
+
+      Math.min(
+
+        currentCardIndex,
+
+        currentBatch.length - 1
+
+      )
+
+    );
+
+
+  const result =
+    currentBatch[
+      currentCardIndex
+    ];
+
+
+  let card;
+
+
+  if (
+    result.type === "character"
+  ) {
+
+    card =
+      buildCharacterCard(
+        result,
+        currentCardIndex
+      );
+
+  }
+
+  else if (
+    result.type === "currency"
+  ) {
+
+    card =
+      buildCurrencyCard(
+        result
+      );
+
+  }
+
+  else {
+
+    card =
+      buildEmptyCard();
+
+  }
+
+
+  stage.appendChild(
+    card
+  );
+
+
+  setText(
+
+    "cardPosition",
+
+    (currentCardIndex + 1)
+
+    +
+
+    " / "
+
+    +
+
+    currentBatch.length
+
+  );
+
+
+  /*
+  Arrow state.
+  */
+
+  const previous =
+    document.getElementById(
+      "previousCardButton"
+    );
+
+
+  const next =
+    document.getElementById(
+      "nextCardButton"
+    );
+
+
+  previous.disabled =
+    currentCardIndex <= 0;
+
+
+  next.disabled =
+    currentCardIndex
+    >=
+    currentBatch.length - 1;
+
+
+  renderCardDots();
+
+}
+
+
+
+/*
+========================================================
+DOTS
+========================================================
+*/
+
+
+function renderCardDots() {
+
+  const dots =
+    document.getElementById(
+      "cardDots"
+    );
+
+
+  if (!dots) {
+    return;
+  }
+
+
+  dots.innerHTML = "";
+
+
+  for (
+    let i = 0;
+    i < currentBatch.length;
+    i++
+  ) {
+
+    const dot =
+      document.createElement(
+        "span"
+      );
+
+
+    dot.className =
+      "card-dot";
+
+
+    if (
+      i === currentCardIndex
     ) {
 
-      let card;
-
-
-      if (
-        result.type === "character"
-      ) {
-
-        card =
-          buildCharacterCard(
-            result,
-            index
-          );
-
-      }
-
-      else if (
-        result.type === "currency"
-      ) {
-
-        card =
-          buildCurrencyCard(
-            result
-          );
-
-      }
-
-      else {
-
-        card =
-          buildEmptyCard();
-
-      }
-
-
-      rail.appendChild(
-        card
+      dot.classList.add(
+        "active"
       );
 
     }
 
-  );
 
+    dots.appendChild(
+      dot
+    );
 
-  setupDeckDragging();
-
-
-  setTimeout(
-
-    function () {
-
-      goToCard(
-        currentCardIndex,
-        false
-      );
-
-    },
-
-    50
-
-  );
+  }
 
 }
 
@@ -3277,25 +2997,28 @@ function renderRollDeck() {
 
 /*
 ========================================================
-MANUAL MOBILE SWIPE
+TOUCH SWIPE
 ========================================================
 */
 
 
-function setupDeckDragging() {
+function setupCardSwipe() {
 
-  const rail =
+  const stage =
     document.getElementById(
-      "rollRail"
+      "cardStage"
     );
 
 
-  /*
-  Remove old handlers by replacing with
-  direct property handlers.
-  */
+  if (!stage) {
+    return;
+  }
 
-  rail.ontouchstart =
+
+  stage.addEventListener(
+
+    "touchstart",
+
     function (event) {
 
       if (
@@ -3307,84 +3030,38 @@ function setupDeckDragging() {
       }
 
 
-      dragActive = true;
-
-      dragMoved = false;
-
-
-      dragStartX =
+      touchStartX =
         event.touches[0]
           .clientX;
 
 
-      dragStartScrollLeft =
-        rail.scrollLeft;
-
-
-      rail.classList.add(
-        "dragging"
-      );
-
-    };
-
-
-  rail.ontouchmove =
-    function (event) {
-
-      if (!dragActive) {
-        return;
-      }
-
-
-      const currentX =
+      touchStartY =
         event.touches[0]
-          .clientX;
+          .clientY;
+
+    },
+
+    {
+      passive: true
+    }
+
+  );
 
 
-      const distance =
-        currentX
-        -
-        dragStartX;
+  stage.addEventListener(
 
+    "touchend",
 
-      if (
-        Math.abs(distance) > 5
-      ) {
-
-        dragMoved = true;
-
-      }
-
-
-      /*
-      Only hijack clear horizontal movement.
-      */
-
-      if (
-        Math.abs(distance) > 8
-      ) {
-
-        rail.scrollLeft =
-
-          dragStartScrollLeft
-
-          -
-
-          distance;
-
-
-        event.preventDefault();
-
-      }
-
-    };
-
-
-  rail.ontouchend =
     function (event) {
 
-      if (!dragActive) {
+      if (
+        event.changedTouches.length
+        !==
+        1
+      ) {
+
         return;
+
       }
 
 
@@ -3393,302 +3070,68 @@ function setupDeckDragging() {
           .clientX;
 
 
-      const distance =
+      const endY =
+        event.changedTouches[0]
+          .clientY;
+
+
+      const differenceX =
         endX
         -
-        dragStartX;
+        touchStartX;
 
 
-      dragActive = false;
+      const differenceY =
+        endY
+        -
+        touchStartY;
 
 
-      rail.classList.remove(
-        "dragging"
-      );
-
+      /*
+      Only count it as a card swipe
+      when horizontal movement is clearly
+      larger than vertical movement.
+      */
 
       if (
-        Math.abs(distance) > 45
+        Math.abs(differenceX) < 45
       ) {
 
-        if (
-          distance < 0
-        ) {
-
-          currentCardIndex += 1;
-
-        }
-
-        else {
-
-          currentCardIndex -= 1;
-
-        }
+        return;
 
       }
 
 
-      currentCardIndex =
-        clamp(
-
-          currentCardIndex,
-
-          0,
-
-          currentBatch.length - 1
-
-        );
-
-
-      goToCard(
-        currentCardIndex,
-        true
-      );
-
-    };
-
-
-  /*
-  Normal scroll also keeps counter synced.
-  */
-
-  rail.onscroll =
-    function () {
-
-      updateCardIndexFromScroll();
-
-    };
-
-}
-
-
-
-/*
-========================================================
-CARD NAVIGATION
-========================================================
-*/
-
-
-function moveCard(direction) {
-
-  currentCardIndex +=
-    direction;
-
-
-  currentCardIndex =
-    clamp(
-
-      currentCardIndex,
-
-      0,
-
-      currentBatch.length - 1
-
-    );
-
-
-  goToCard(
-    currentCardIndex,
-    true
-  );
-
-}
-
-
-
-function goToCard(
-  index,
-  smooth = true
-) {
-
-  const rail =
-    document.getElementById(
-      "rollRail"
-    );
-
-
-  const cards =
-    rail.querySelectorAll(
-      ".roll-card"
-    );
-
-
-  if (
-    cards.length === 0
-  ) {
-
-    return;
-
-  }
-
-
-  const card =
-    cards[index];
-
-
-  if (!card) {
-    return;
-  }
-
-
-  /*
-  Center card manually.
-  */
-
-  const target =
-
-    card.offsetLeft
-
-    -
-
-    (
-      rail.clientWidth
-      -
-      card.offsetWidth
-    )
-    /
-    2;
-
-
-  rail.scrollTo({
-
-    left:
-      Math.max(
-        0,
-        target
-      ),
-
-    behavior:
-      smooth
-      ?
-      "smooth"
-      :
-      "auto"
-
-  });
-
-
-  setText(
-
-    "cardPosition",
-
-    (index + 1)
-
-    +
-
-    " / "
-
-    +
-
-    cards.length
-
-  );
-
-}
-
-
-
-function updateCardIndexFromScroll() {
-
-  if (dragActive) {
-    return;
-  }
-
-
-  const rail =
-    document.getElementById(
-      "rollRail"
-    );
-
-
-  const cards =
-    rail.querySelectorAll(
-      ".roll-card"
-    );
-
-
-  if (
-    cards.length === 0
-  ) {
-
-    return;
-
-  }
-
-
-  const center =
-
-    rail.scrollLeft
-
-    +
-
-    rail.clientWidth / 2;
-
-
-  let bestIndex = 0;
-
-  let bestDistance =
-    Infinity;
-
-
-  cards.forEach(
-
-    function (
-      card,
-      index
-    ) {
-
-      const cardCenter =
-
-        card.offsetLeft
-
-        +
-
-        card.offsetWidth / 2;
-
-
-      const distance =
-        Math.abs(
-          cardCenter - center
-        );
-
-
       if (
-        distance < bestDistance
+        Math.abs(differenceX)
+        <=
+        Math.abs(differenceY)
       ) {
 
-        bestDistance =
-          distance;
-
-
-        bestIndex =
-          index;
+        return;
 
       }
 
+
+      if (
+        differenceX < 0
+      ) {
+
+        nextCard();
+
+      }
+
+      else {
+
+        previousCard();
+
+      }
+
+    },
+
+    {
+      passive: true
     }
-
-  );
-
-
-  currentCardIndex =
-    bestIndex;
-
-
-  setText(
-
-    "cardPosition",
-
-    (bestIndex + 1)
-
-    +
-
-    " / "
-
-    +
-
-    cards.length
 
   );
 
@@ -3767,15 +3210,15 @@ function buildCharacterCard(
     0;
 
 
-  let reactionHtml = "";
+  let reactionHTML = "";
 
 
   if (
     character.reaction
   ) {
 
-    reactionHtml =
-      buildReactionHtml(
+    reactionHTML =
+      buildReactionHTML(
         character.reaction,
         batchIndex
       );
@@ -3792,11 +3235,14 @@ function buildCharacterCard(
 
     <div class="card-top">
 
+
       <div class="card-meta">
+
 
         <div class="rank-orb">
           #${formatNumber(character.rank)}
         </div>
+
 
         <div class="card-value">
 
@@ -3806,19 +3252,22 @@ function buildCharacterCard(
 
         </div>
 
+
       </div>
 
 
       <h2 class="card-name">
-        ${escapeHtml(character.name)}
+        ${escapeHTML(character.name)}
       </h2>
 
 
       <p class="card-series">
-        ${escapeHtml(character.series)}
+        ${escapeHTML(character.series)}
       </p>
 
+
     </div>
+
 
 
     <div class="card-art">
@@ -3845,10 +3294,11 @@ function buildCharacterCard(
     </div>
 
 
-    ${reactionHtml}
+    ${reactionHTML}
 
 
     <div class="card-footer">
+
 
       <div class="card-info">
 
@@ -3865,9 +3315,11 @@ function buildCharacterCard(
 
       <div class="card-buttons">
 
+
         <button
           class="claim-button"
-          onclick="claimCharacter('${escapeAttribute(character.id)}')"
+          type="button"
+          data-claim-id="${escapeAttribute(character.id)}"
           ${owned ? "disabled" : ""}
         >
 
@@ -3898,7 +3350,8 @@ function buildCharacterCard(
 
         <button
           class="wish-button ${wished ? "active" : ""}"
-          onclick="toggleWishlist('${escapeAttribute(character.id)}')"
+          type="button"
+          data-wish-id="${escapeAttribute(character.id)}"
         >
 
           ${
@@ -3911,11 +3364,69 @@ function buildCharacterCard(
 
         </button>
 
+
       </div>
+
 
     </div>
 
   `;
+
+
+  /*
+  IMPORTANT:
+  Attach actual listeners directly to
+  the newly created card buttons.
+  */
+
+  const claimButton =
+    card.querySelector(
+      "[data-claim-id]"
+    );
+
+
+  if (claimButton) {
+
+    claimButton.addEventListener(
+
+      "click",
+
+      function () {
+
+        claimCharacter(
+          character.id
+        );
+
+      }
+
+    );
+
+  }
+
+
+  const wishButton =
+    card.querySelector(
+      "[data-wish-id]"
+    );
+
+
+  if (wishButton) {
+
+    wishButton.addEventListener(
+
+      "click",
+
+      function () {
+
+        toggleWishlist(
+          character.id
+        );
+
+      }
+
+    );
+
+  }
 
 
   return card;
@@ -3926,24 +3437,24 @@ function buildCharacterCard(
 
 /*
 ========================================================
-REACTION CARD SECTION
+REACTION HTML
 ========================================================
 */
 
 
-function buildReactionHtml(
+function buildReactionHTML(
   reaction,
   batchIndex
 ) {
 
-  let valueText;
+  let value;
 
 
   if (
     reaction.type === "white"
   ) {
 
-    valueText =
+    value =
       "3–4 random";
 
   }
@@ -3952,18 +3463,20 @@ function buildReactionHtml(
     reaction.type === "black"
   ) {
 
-    valueText =
-      "Black Reaction";
+    value =
+      "Black";
 
   }
 
   else {
 
-    valueText =
+    value =
       formatNumber(
         reaction.value
       )
+
       +
+
       " ◈";
 
   }
@@ -3991,7 +3504,7 @@ function buildReactionHtml(
           </span>
 
           <span class="reaction-value">
-            ${valueText}
+            ${value}
           </span>
 
         </div>
@@ -4001,6 +3514,7 @@ function buildReactionHtml(
 
       <button
         class="reaction-collect"
+        type="button"
         onclick="collectReaction(${batchIndex})"
         ${
           reaction.collected
@@ -4031,7 +3545,7 @@ function buildReactionHtml(
 
 /*
 ========================================================
-CURRENCY CARD
+SPECIAL CARDS
 ========================================================
 */
 
@@ -4062,17 +3576,21 @@ function buildCurrencyCard(
       ✦ ── ◇ ── ✦
     </div>
 
+
     <div class="currency-result-symbol">
       ◈
     </div>
+
 
     <h2 class="currency-result-amount">
       +${formatNumber(amount)}
     </h2>
 
+
     <p class="currency-result-label">
       CURRENCY
     </p>
+
 
     <div class="card-footer">
 
@@ -4099,13 +3617,6 @@ function buildCurrencyCard(
 
 
 
-/*
-========================================================
-EMPTY CARD
-========================================================
-*/
-
-
 function buildEmptyCard() {
 
   const card =
@@ -4124,13 +3635,16 @@ function buildEmptyCard() {
       ✦ ── ◇ ── ✦
     </div>
 
+
     <div class="empty-face">
       :(
     </div>
 
+
     <p class="empty-caption">
       nothing
     </p>
+
 
     <div class="card-footer">
 
@@ -4201,7 +3715,7 @@ function claimCharacter(
   }
 
 
-  const wished =
+  const wasWished =
     player.wishlist.includes(
       characterId
     );
@@ -4215,16 +3729,11 @@ function claimCharacter(
   player.claims.available = 0;
 
 
-  /*
-  Bring one stored claim forward.
-  */
-
   if (
     player.storedClaims.current > 0
   ) {
 
     player.storedClaims.current -= 1;
-
 
     player.claims.available = 1;
 
@@ -4235,36 +3744,32 @@ function claimCharacter(
     .totalClaims += 1;
 
 
-  /*
-  Bronze V.
-  */
-
   if (
     player.upgrades
       .claimValueReward
   ) {
 
     player.currency.kakera +=
-      character.value;
+      Number(
+        character.value
+      );
 
 
     player.statistics
       .totalCurrencyEarned +=
-      character.value;
+      Number(
+        character.value
+      );
 
   }
 
-
-  /*
-  Diamond Spheres.
-  */
 
   let sphereDraws =
     player.upgrades
       .sphereClaimDraws;
 
 
-  if (wished) {
+  if (wasWished) {
 
     sphereDraws +=
       player.upgrades
@@ -4284,9 +3789,7 @@ function claimCharacter(
   }
 
 
-  renderRollDeck();
-
-  renderCollection();
+  renderCurrentCard();
 
   updateAllDisplays();
 
@@ -4314,7 +3817,7 @@ function toggleWishlist(
 
 
   if (
-    index >= 0
+    index !== -1
   ) {
 
     player.wishlist.splice(
@@ -4330,7 +3833,7 @@ function toggleWishlist(
 
 
     if (
-      starIndex >= 0
+      starIndex !== -1
     ) {
 
       player.starwishes.splice(
@@ -4371,11 +3874,25 @@ function toggleWishlist(
   }
 
 
-  renderRollDeck();
+  renderCurrentCard();
 
   renderWishlist();
 
-  renderCollection();
+
+  const search =
+    document.getElementById(
+      "wishlistSearch"
+    );
+
+
+  if (search) {
+
+    renderSearchResults(
+      search.value
+    );
+
+  }
+
 
   updateAllDisplays();
 
@@ -4403,7 +3920,7 @@ function toggleStarwish(
   ) {
 
     alert(
-      "Wish the character first."
+      "Wish this character first."
     );
 
     return;
@@ -4418,7 +3935,7 @@ function toggleStarwish(
 
 
   if (
-    index >= 0
+    index !== -1
   ) {
 
     player.starwishes.splice(
@@ -4442,7 +3959,7 @@ function toggleStarwish(
     ) {
 
       alert(
-        "No Starwish slot available."
+        "No open Starwish slot."
       );
 
       return;
@@ -4457,8 +3974,6 @@ function toggleStarwish(
   }
 
 
-  renderRollDeck();
-
   renderWishlist();
 
   saveGame();
@@ -4469,86 +3984,12 @@ function toggleStarwish(
 
 /*
 ========================================================
-STARWISH TRADING
-========================================================
-*/
-
-
-function tradeForStarwishSlot() {
-
-  if (
-    player.badges.bronze < 4
-  ) {
-
-    return;
-
-  }
-
-
-  const cost =
-    player.starwishTrading
-      .trades
-    +
-    1;
-
-
-  const unusedWishlistSlots =
-
-    player.upgrades
-      .wishlistSlots
-
-    -
-
-    player.wishlist.length;
-
-
-  if (
-    unusedWishlistSlots < cost
-  ) {
-
-    alert(
-      "Not enough unused Wishlist slots."
-    );
-
-    return;
-
-  }
-
-
-  player.starwishTrading
-    .trades += 1;
-
-
-  player.starwishTrading
-    .wishlistSlotsSpent +=
-    cost;
-
-
-  recalculateBonuses();
-
-  renderWishlist();
-
-  updateAllDisplays();
-
-  saveGame();
-
-}
-
-
-
-/*
-========================================================
-WISHLIST DISPLAY
+WISHLIST PAGE
 ========================================================
 */
 
 
 function renderWishlist() {
-
-  if (!player) {
-    return;
-  }
-
 
   recalculateBonuses();
 
@@ -4579,76 +4020,24 @@ function renderWishlist() {
   );
 
 
-  /*
-  Trading panel.
-  */
-
-  const panel =
-    document.getElementById(
-      "starwishTradePanel"
-    );
+  const characters =
+    getCharacterEntries();
 
 
-  if (
-    player.badges.bronze >= 4
-  ) {
+  setText(
 
-    panel.classList.remove(
-      "hidden"
-    );
+    "databaseStatus",
 
+    formatNumber(
+      characters.length
+    )
 
-    const cost =
-      player.starwishTrading
-        .trades
-      +
-      1;
+    +
 
+    " characters loaded"
 
-    setText(
+  );
 
-      "starwishTradeText",
-
-      "Next trade: "
-
-      +
-
-      cost
-
-      +
-
-      " Wishlist slot"
-
-      +
-
-      (
-        cost === 1
-        ?
-        ""
-        :
-        "s"
-      )
-
-      +
-
-      " → +1 Starwish slot"
-
-    );
-
-  }
-
-  else {
-
-    panel.classList.add(
-      "hidden"
-    );
-
-  }
-
-
-  /*
-  Current wishes.
-  */
 
   const list =
     document.getElementById(
@@ -4700,6 +4089,70 @@ function renderWishlist() {
 
   }
 
+
+
+  const tradePanel =
+    document.getElementById(
+      "starwishTradePanel"
+    );
+
+
+  if (
+    player.badges.bronze >= 4
+  ) {
+
+    tradePanel.classList.remove(
+      "hidden"
+    );
+
+
+    const cost =
+      player.starwishTrading
+        .trades
+      +
+      1;
+
+
+    setText(
+
+      "starwishTradeText",
+
+      "Next trade: "
+
+      +
+
+      cost
+
+      +
+
+      " Wishlist slot"
+
+      +
+
+      (
+        cost === 1
+        ?
+        ""
+        :
+        "s"
+      )
+
+      +
+
+      " → +1 Starwish slot"
+
+    );
+
+  }
+
+  else {
+
+    tradePanel.classList.add(
+      "hidden"
+    );
+
+  }
+
 }
 
 
@@ -4711,7 +4164,35 @@ SEARCH
 */
 
 
-function searchWishlistCharacters(
+function runWishlistSearch() {
+
+  const input =
+    document.getElementById(
+      "wishlistSearch"
+    );
+
+
+  if (!input) {
+    return;
+  }
+
+
+  renderSearchResults(
+    input.value
+  );
+
+}
+
+
+
+/*
+This shows characters even BEFORE searching.
+
+So opening Wishlist should prove immediately
+whether app.js can see your database.
+*/
+
+function renderSearchResults(
   rawQuery
 ) {
 
@@ -4738,6 +4219,35 @@ function searchWishlistCharacters(
   }
 
 
+  const characters =
+    getCharacterEntries();
+
+
+  results.innerHTML = "";
+
+
+  if (
+    characters.length === 0
+  ) {
+
+    status.textContent =
+      "0 characters found in rollDatabase.";
+
+
+    results.innerHTML = `
+
+      <div class="empty-list">
+        The app cannot see character entries in data.js.
+      </div>
+
+    `;
+
+
+    return;
+
+  }
+
+
   const query =
     String(
       rawQuery
@@ -4748,95 +4258,100 @@ function searchWishlistCharacters(
     .toLowerCase();
 
 
-  results.innerHTML = "";
+  let matches;
 
 
   if (
-    query.length < 2
+    query.length === 0
   ) {
 
-    status.textContent =
-      "Type at least 2 letters.";
-
-
-    return;
-
-  }
-
-
-  const characters =
-    getCharacterEntries();
-
-
-  if (
-    characters.length === 0
-  ) {
-
-    status.textContent =
-      "No character entries were found in data.js.";
-
-
-    return;
-
-  }
-
-
-  const matches =
-    characters
-      .filter(
-
-        function (character) {
-
-          const name =
-            String(
-              character.name
-              ??
-              ""
-            )
-            .toLowerCase();
-
-
-          const series =
-            String(
-              character.series
-              ??
-              ""
-            )
-            .toLowerCase();
-
-
-          return (
-
-            name.includes(query)
-
-            ||
-
-            series.includes(query)
-
-          );
-
-        }
-
-      )
-      .slice(
+    matches =
+      characters.slice(
         0,
-        50
+        20
       );
 
 
-  status.textContent =
+    status.textContent =
 
-    matches.length
+      "Showing first 20 of "
 
-    +
+      +
 
-    (
-      matches.length === 1
-      ?
-      " result"
-      :
-      " results"
-    );
+      formatNumber(
+        characters.length
+      )
+
+      +
+
+      " characters.";
+
+  }
+
+  else {
+
+    matches =
+      characters
+        .filter(
+
+          function (character) {
+
+            const name =
+              String(
+                character.name
+                ??
+                ""
+              )
+              .toLowerCase();
+
+
+            const series =
+              String(
+                character.series
+                ??
+                ""
+              )
+              .toLowerCase();
+
+
+            return (
+
+              name.includes(
+                query
+              )
+
+              ||
+
+              series.includes(
+                query
+              )
+
+            );
+
+          }
+
+        )
+        .slice(
+          0,
+          50
+        );
+
+
+    status.textContent =
+
+      matches.length
+
+      +
+
+      (
+        matches.length === 1
+        ?
+        " result"
+        :
+        " results"
+      );
+
+  }
 
 
   if (
@@ -4878,7 +4393,7 @@ function searchWishlistCharacters(
 
 /*
 ========================================================
-CHARACTER ROW
+CHARACTER SEARCH ROW
 ========================================================
 */
 
@@ -4919,13 +4434,16 @@ function buildCharacterRow(
 
     <div class="character-list-info">
 
+
       <h3>
-        ${escapeHtml(character.name)}
+        ${escapeHTML(character.name)}
       </h3>
 
+
       <p>
-        ${escapeHtml(character.series)}
+        ${escapeHTML(character.series)}
       </p>
+
 
       <small>
 
@@ -4939,14 +4457,16 @@ function buildCharacterRow(
 
       </small>
 
+
     </div>
 
 
     <div class="character-list-buttons">
 
+
       <button
         class="list-wish-button ${wished ? "active" : ""}"
-        onclick="toggleWishlist('${escapeAttribute(character.id)}')"
+        type="button"
       >
 
         ${
@@ -4962,7 +4482,7 @@ function buildCharacterRow(
 
       <button
         class="list-star-button ${starwished ? "active" : ""}"
-        onclick="toggleStarwish('${escapeAttribute(character.id)}')"
+        type="button"
         ${
           player.upgrades
             .starwishSlots <= 0
@@ -4983,12 +4503,119 @@ function buildCharacterRow(
 
       </button>
 
+
     </div>
 
   `;
 
 
+  const buttons =
+    row.querySelectorAll(
+      "button"
+    );
+
+
+  buttons[0]
+    .addEventListener(
+
+      "click",
+
+      function () {
+
+        toggleWishlist(
+          character.id
+        );
+
+      }
+
+    );
+
+
+  buttons[1]
+    .addEventListener(
+
+      "click",
+
+      function () {
+
+        toggleStarwish(
+          character.id
+        );
+
+      }
+
+    );
+
+
   return row;
+
+}
+
+
+
+/*
+========================================================
+STARWISH TRADE
+========================================================
+*/
+
+
+function tradeForStarwishSlot() {
+
+  if (
+    player.badges.bronze < 4
+  ) {
+
+    return;
+
+  }
+
+
+  const cost =
+    player.starwishTrading
+      .trades
+    +
+    1;
+
+
+  const unused =
+    player.upgrades
+      .wishlistSlots
+
+    -
+
+    player.wishlist.length;
+
+
+  if (
+    unused < cost
+  ) {
+
+    alert(
+      "Not enough unused Wishlist slots."
+    );
+
+    return;
+
+  }
+
+
+  player.starwishTrading
+    .trades += 1;
+
+
+  player.starwishTrading
+    .wishlistSlotsSpent +=
+    cost;
+
+
+  recalculateBonuses();
+
+  renderWishlist();
+
+  updateAllDisplays();
+
+  saveGame();
 
 }
 
@@ -5007,11 +4634,6 @@ function renderCollection() {
     document.getElementById(
       "collectionList"
     );
-
-
-  if (!list) {
-    return;
-  }
 
 
   list.innerHTML = "";
@@ -5065,6 +4687,347 @@ function renderCollection() {
 
 /*
 ========================================================
+REACTIONS
+========================================================
+*/
+
+
+function createReaction() {
+
+  const type =
+    weightedChoice(
+      REACTION_TYPES
+    );
+
+
+  let value = 0;
+
+
+  if (
+    type.id !== "white"
+    &&
+    type.id !== "black"
+  ) {
+
+    value =
+      randomInteger(
+        type.min,
+        type.max
+      );
+
+  }
+
+
+  return {
+
+    type:
+      type.id,
+
+    name:
+      type.name,
+
+    value,
+
+    collected:
+      false
+
+  };
+
+}
+
+
+
+/*
+========================================================
+GOLD REACTION UPGRADE
+========================================================
+*/
+
+
+function upgradeLowestReaction() {
+
+  const order = [
+
+    "blue",
+
+    "teal",
+
+    "green",
+
+    "yellow"
+
+  ];
+
+
+  const next = {
+
+    blue:
+      "teal",
+
+    teal:
+      "green",
+
+    green:
+      "yellow",
+
+    yellow:
+      "orange"
+
+  };
+
+
+  for (
+    const color
+    of order
+  ) {
+
+    const result =
+      currentBatch.find(
+
+        function (entry) {
+
+          return (
+
+            entry.reaction
+
+            &&
+
+            entry.reaction.type
+            ===
+            color
+
+          );
+
+        }
+
+      );
+
+
+    if (!result) {
+      continue;
+    }
+
+
+    const newType =
+      REACTION_TYPES.find(
+
+        function (type) {
+
+          return (
+            type.id
+            ===
+            next[color]
+          );
+
+        }
+
+      );
+
+
+    result.reaction = {
+
+      type:
+        newType.id,
+
+      name:
+        newType.name,
+
+      value:
+        randomInteger(
+          newType.min,
+          newType.max
+        ),
+
+      collected:
+        false
+
+    };
+
+
+    break;
+
+  }
+
+}
+
+
+
+/*
+========================================================
+COLLECT REACTION
+========================================================
+*/
+
+
+function collectReaction(
+  batchIndex
+) {
+
+  const result =
+    currentBatch[
+      batchIndex
+    ];
+
+
+  if (
+    !result
+    ||
+    !result.reaction
+    ||
+    result.reaction.collected
+  ) {
+
+    return;
+
+  }
+
+
+  const cost =
+    player.upgrades
+      .reactionCost;
+
+
+  if (
+    player.reactionPower.current
+    <
+    cost
+  ) {
+
+    alert(
+      "Not enough Reaction Power."
+    );
+
+    return;
+
+  }
+
+
+  player.reactionPower.current -=
+    cost;
+
+
+  const reaction =
+    result.reaction;
+
+
+  let earned = 0;
+
+
+  if (
+    reaction.type === "white"
+  ) {
+
+    const amount =
+      randomInteger(
+        3,
+        4
+      );
+
+
+    for (
+      let i = 0;
+      i < amount;
+      i++
+    ) {
+
+      earned +=
+        createNormalReactionValue();
+
+    }
+
+  }
+
+
+  else if (
+    reaction.type === "black"
+  ) {
+
+    earned = 0;
+
+  }
+
+
+  else {
+
+    earned =
+      reaction.value;
+
+  }
+
+
+  player.currency.kakera +=
+    earned;
+
+
+  player.statistics
+    .totalCurrencyEarned +=
+    earned;
+
+
+  player.statistics
+    .totalReactions += 1;
+
+
+  reaction.collected =
+    true;
+
+
+  renderCurrentCard();
+
+  updateAllDisplays();
+
+  saveGame();
+
+}
+
+
+
+/*
+========================================================
+NORMAL REACTION VALUE
+========================================================
+*/
+
+
+function createNormalReactionValue() {
+
+  const options =
+    REACTION_TYPES.filter(
+
+      function (type) {
+
+        return (
+
+          type.id !== "white"
+
+          &&
+
+          type.id !== "black"
+
+        );
+
+      }
+
+    );
+
+
+  const type =
+    weightedChoice(
+      options
+    );
+
+
+  return randomInteger(
+    type.min,
+    type.max
+  );
+
+}
+
+
+
+/*
+========================================================
 BADGES
 ========================================================
 */
@@ -5075,7 +5038,9 @@ function badgeUnlocked(
 ) {
 
   const badge =
-    BADGES[badgeId];
+    BADGES[
+      badgeId
+    ];
 
 
   if (!badge.unlock) {
@@ -5101,12 +5066,21 @@ function badgeUnlocked(
 
 
 
+/*
+========================================================
+BUY BADGE
+========================================================
+*/
+
+
 function buyBadge(
   badgeId
 ) {
 
   const badge =
-    BADGES[badgeId];
+    BADGES[
+      badgeId
+    ];
 
 
   if (
@@ -5122,14 +5096,14 @@ function buyBadge(
   }
 
 
-  const current =
+  const level =
     player.badges[
       badgeId
     ];
 
 
   if (
-    current >= 8
+    level >= 8
   ) {
 
     return;
@@ -5137,14 +5111,16 @@ function buyBadge(
   }
 
 
-  const level =
-    badge.levels[current];
+  const next =
+    badge.levels[
+      level
+    ];
 
 
   if (
     player.currency.kakera
     <
-    level.cost
+    next.cost
   ) {
 
     alert(
@@ -5157,12 +5133,12 @@ function buyBadge(
 
 
   player.currency.kakera -=
-    level.cost;
+    next.cost;
 
 
   player.statistics
     .totalCurrencySpent +=
-    level.cost;
+    next.cost;
 
 
   player.badges[
@@ -5171,7 +5147,6 @@ function buyBadge(
 
 
   recalculateBonuses();
-
 
   renderBadges();
 
@@ -5183,13 +5158,23 @@ function buyBadge(
 
 
 
+/*
+========================================================
+RENDER BADGES
+========================================================
+*/
+
+
 function renderBadges() {
 
   setText(
+
     "badgeBalance",
+
     formatNumber(
       player.currency.kakera
     )
+
   );
 
 
@@ -5208,10 +5193,12 @@ function renderBadges() {
   ) {
 
     const badge =
-      BADGES[badgeId];
+      BADGES[
+        badgeId
+      ];
 
 
-    const level =
+    const current =
       player.badges[
         badgeId
       ];
@@ -5242,7 +5229,7 @@ function renderBadges() {
     }
 
 
-    let levels = "";
+    let levelsHTML = "";
 
 
     badge.levels.forEach(
@@ -5257,14 +5244,16 @@ function renderBadges() {
 
 
         const owned =
-          level >= number;
+          current >= number;
 
 
         const next =
-          level + 1 === number;
+          current + 1
+          ===
+          number;
 
 
-        levels += `
+        levelsHTML += `
 
           <div
             class="
@@ -5291,6 +5280,7 @@ function renderBadges() {
               ${
                 info.effects
                   .map(
+
                     function (effect) {
 
                       return (
@@ -5302,6 +5292,7 @@ function renderBadges() {
                       );
 
                     }
+
                   )
                   .join("")
               }
@@ -5319,16 +5310,8 @@ function renderBadges() {
               `
               <button
                 class="badge-buy"
-                onclick="buyBadge('${badgeId}')"
-                ${
-                  player.currency.kakera
-                  <
-                  info.cost
-                  ?
-                  "disabled"
-                  :
-                  ""
-                }
+                type="button"
+                data-badge="${badgeId}"
               >
                 PURCHASE ${roman(number)}
               </button>
@@ -5363,7 +5346,7 @@ function renderBadges() {
             ?
             "LEVEL "
             +
-            level
+            current
             +
             " / 8"
             :
@@ -5374,9 +5357,35 @@ function renderBadges() {
 
       </div>
 
-      ${levels}
+
+      ${levelsHTML}
 
     `;
+
+
+    const buyButton =
+      card.querySelector(
+        "[data-badge]"
+      );
+
+
+    if (buyButton) {
+
+      buyButton.addEventListener(
+
+        "click",
+
+        function () {
+
+          buyBadge(
+            badgeId
+          );
+
+        }
+
+      );
+
+    }
 
 
     list.appendChild(
@@ -5428,6 +5437,13 @@ function awardSpheres(
 
 
 
+/*
+========================================================
+SPHERE ROLL
+========================================================
+*/
+
+
 function rollSphere() {
 
   const level =
@@ -5466,6 +5482,7 @@ function rollSphere() {
 
   }
 
+
   else if (
     level >= 7
   ) {
@@ -5489,6 +5506,7 @@ function rollSphere() {
     ];
 
   }
+
 
   else if (
     level >= 6
@@ -5514,6 +5532,7 @@ function rollSphere() {
 
   }
 
+
   else if (
     level >= 5
   ) {
@@ -5538,6 +5557,7 @@ function rollSphere() {
 
   }
 
+
   else if (
     level >= 4
   ) {
@@ -5561,6 +5581,7 @@ function rollSphere() {
     ];
 
   }
+
 
   else {
 
@@ -5617,6 +5638,13 @@ function rollSphere() {
 
 
 
+/*
+========================================================
+SPHERE SCREEN
+========================================================
+*/
+
+
 function renderSpheres() {
 
   setText(
@@ -5625,9 +5653,13 @@ function renderSpheres() {
 
     player.upgrades
       .spheresUnlocked
+
     ?
+
     "Yes"
+
     :
+
     "No"
 
   );
@@ -5665,28 +5697,17 @@ function renderSpheres() {
   inventory.innerHTML = "";
 
 
-  const colors = [
-
-    "blue",
-
-    "teal",
-
-    "green",
-
-    "yellow",
-
-    "orange",
-
-    "red",
-
-    "rainbow"
-
-  ];
-
-
   for (
     const color
-    of colors
+    of [
+      "blue",
+      "teal",
+      "green",
+      "yellow",
+      "orange",
+      "red",
+      "rainbow"
+    ]
   ) {
 
     const item =
@@ -5741,9 +5762,18 @@ function getCharacterChance(
     getEffectiveRollPool();
 
 
+  if (
+    pool.length === 0
+  ) {
+
+    return "0";
+
+  }
+
+
   let totalWeight = 0;
 
-  let characterWeight = 1;
+  let targetWeight = 1;
 
 
   for (
@@ -5758,6 +5788,7 @@ function getCharacterChance(
       entry.type === "character"
     ) {
 
+
       if (
         player.wishlist.includes(
           entry.id
@@ -5770,12 +5801,10 @@ function getCharacterChance(
 
           +
 
-          (
-            player.upgrades
-              .wishSpawnBonus
-            /
-            100
-          );
+          player.upgrades
+            .wishSpawnBonus
+          /
+          100;
 
       }
 
@@ -5792,24 +5821,12 @@ function getCharacterChance(
 
           +
 
-          (
-            player.upgrades
-              .starwishSpawnBonus
-            /
-            100
-          );
+          player.upgrades
+            .starwishSpawnBonus
+          /
+          100;
 
       }
-
-    }
-
-
-    if (
-      entry.id === character.id
-    ) {
-
-      characterWeight =
-        weight;
 
     }
 
@@ -5817,12 +5834,23 @@ function getCharacterChance(
     totalWeight +=
       weight;
 
+
+    if (
+      entry.id ===
+      character.id
+    ) {
+
+      targetWeight =
+        weight;
+
+    }
+
   }
 
 
   return formatPercent(
 
-    characterWeight
+    targetWeight
     /
     totalWeight
 
@@ -5838,6 +5866,15 @@ function getCurrencyChance(
 
   const pool =
     getEffectiveRollPool();
+
+
+  if (
+    pool.length === 0
+  ) {
+
+    return "0";
+
+  }
 
 
   const copies =
@@ -5878,6 +5915,15 @@ function getEmptyChance() {
 
   const pool =
     getEffectiveRollPool();
+
+
+  if (
+    pool.length === 0
+  ) {
+
+    return "0";
+
+  }
 
 
   const empties =
@@ -5937,15 +5983,13 @@ function updateAllDisplays() {
 
   setText(
     "rollsDisplay",
-    player.rounds
-      .rollsPerRound
+    player.rounds.rollsPerRound
   );
 
 
   setText(
     "claimsDisplay",
-    player.claims
-      .available
+    player.claims.available
   );
 
 
@@ -5954,8 +5998,7 @@ function updateAllDisplays() {
     "currencyDisplay",
 
     formatNumber(
-      player.currency
-        .kakera
+      player.currency.kakera
     )
 
   );
@@ -5969,15 +6012,13 @@ function updateAllDisplays() {
 
   setText(
     "profileRolls",
-    player.rounds
-      .rollsPerRound
+    player.rounds.rollsPerRound
   );
 
 
   setText(
     "profileClaims",
-    player.claims
-      .available
+    player.claims.available
   );
 
 
@@ -5985,8 +6026,7 @@ function updateAllDisplays() {
 
     "profileStoredClaims",
 
-    player.storedClaims
-      .current
+    player.storedClaims.current
 
     +
 
@@ -5994,8 +6034,7 @@ function updateAllDisplays() {
 
     +
 
-    player.storedClaims
-      .maximum
+    player.storedClaims.maximum
 
   );
 
@@ -6009,10 +6048,8 @@ function updateAllDisplays() {
 
   setText(
     "profileWishBonus",
-    formatNumber(
-      player.upgrades
-        .wishCurrencyBonus
-    )
+    player.upgrades
+      .wishCurrencyBonus
   );
 
 
@@ -6068,8 +6105,7 @@ function updateAllDisplays() {
     "profileCurrency",
 
     formatNumber(
-      player.currency
-        .kakera
+      player.currency.kakera
     )
 
   );
@@ -6079,10 +6115,7 @@ function updateAllDisplays() {
 
     "profileReactionPower",
 
-    formatNumber(
-      player.reactionPower
-        .current
-    )
+    player.reactionPower.current
 
     +
 
@@ -6090,10 +6123,7 @@ function updateAllDisplays() {
 
     +
 
-    formatNumber(
-      player.reactionPower
-        .maximum
-    )
+    player.reactionPower.maximum
 
     +
 
@@ -6146,8 +6176,7 @@ function updateAllDisplays() {
     "profileSphereValue",
 
     formatNumber(
-      player.currency
-        .spheres
+      player.currency.spheres
     )
 
   );
@@ -6173,19 +6202,19 @@ function updateNextClaim() {
       .claimInterval;
 
 
-  const current =
-    player.rounds.current;
-
-
-  let next =
-    current + 1;
+  let round =
+    player.rounds.current
+    +
+    1;
 
 
   while (
-    next % interval !== 0
+    round % interval
+    !==
+    0
   ) {
 
-    next += 1;
+    round += 1;
 
   }
 
@@ -6198,7 +6227,7 @@ function updateNextClaim() {
 
     +
 
-    next
+    round
 
   );
 
@@ -6217,7 +6246,7 @@ function showRoundNotice(
   text
 ) {
 
-  const notice =
+  const box =
     document.getElementById(
       "roundNotice"
     );
@@ -6225,7 +6254,7 @@ function showRoundNotice(
 
   if (!text) {
 
-    notice.classList.add(
+    box.classList.add(
       "hidden"
     );
 
@@ -6234,11 +6263,11 @@ function showRoundNotice(
   }
 
 
-  notice.textContent =
+  box.textContent =
     text;
 
 
-  notice.classList.remove(
+  box.classList.remove(
     "hidden"
   );
 
@@ -6248,14 +6277,12 @@ function showRoundNotice(
 
 /*
 ========================================================
-FIND CHARACTER
+CHARACTER LOOKUP
 ========================================================
 */
 
 
-function findCharacter(
-  id
-) {
+function findCharacter(id) {
 
   return getCharacterEntries()
     .find(
@@ -6283,35 +6310,27 @@ TOTAL KEYS
 
 function getTotalKeys() {
 
-  return Object.values(
-    player.keys
-  )
-  .reduce(
+  let total = 0;
 
-    function (
-      total,
-      amount
-    ) {
 
-      return (
+  for (
+    const value
+    of Object.values(
+      player.keys
+    )
+  ) {
 
-        total
-
-        +
-
-        Number(
-          amount
-          ??
-          0
-        )
-
+    total +=
+      Number(
+        value
+        ??
+        0
       );
 
-    },
+  }
 
-    0
 
-  );
+  return total;
 
 }
 
@@ -6328,25 +6347,18 @@ function weightedChoice(
   array
 ) {
 
-  const total =
-    array.reduce(
+  let total = 0;
 
-      function (
-        sum,
-        item
-      ) {
 
-        return (
-          sum
-          +
-          item.weight
-        );
+  for (
+    const item
+    of array
+  ) {
 
-      },
+    total +=
+      item.weight;
 
-      0
-
-    );
+  }
 
 
   let random =
@@ -6384,8 +6396,8 @@ function weightedChoice(
 
 
 function randomInteger(
-  minimum,
-  maximum
+  min,
+  max
 ) {
 
   return Math.floor(
@@ -6395,37 +6407,16 @@ function randomInteger(
     *
 
     (
-      maximum
+      max
       -
-      minimum
+      min
       +
       1
     )
 
   )
   +
-  minimum;
-
-}
-
-
-
-function clamp(
-  value,
-  minimum,
-  maximum
-) {
-
-  return Math.min(
-
-    maximum,
-
-    Math.max(
-      minimum,
-      value
-    )
-
-  );
+  min;
 
 }
 
@@ -6437,9 +6428,7 @@ function setText(
 ) {
 
   const element =
-    document.getElementById(
-      id
-    );
+    document.getElementById(id);
 
 
   if (element) {
@@ -6499,11 +6488,15 @@ function formatPercent(
 
 
 
-function escapeHtml(
+function escapeHTML(
   value
 ) {
 
-  return String(value)
+  return String(
+    value
+    ??
+    ""
+  )
 
     .replaceAll(
       "&",
@@ -6538,7 +6531,7 @@ function escapeAttribute(
   value
 ) {
 
-  return escapeHtml(value);
+  return escapeHTML(value);
 
 }
 
@@ -6564,7 +6557,7 @@ function capitalize(
 
 
 function roman(
-  value
+  number
 ) {
 
   return [
@@ -6587,7 +6580,164 @@ function roman(
 
     "VIII"
 
-  ][value];
+  ][number];
+
+}
+
+
+
+/*
+========================================================
+SET UP BUTTONS
+========================================================
+*/
+
+
+function setupInterfaceButtons() {
+
+  /*
+  Card arrows.
+  */
+
+  const previous =
+    document.getElementById(
+      "previousCardButton"
+    );
+
+
+  const next =
+    document.getElementById(
+      "nextCardButton"
+    );
+
+
+  const nextRound =
+    document.getElementById(
+      "nextRoundButton"
+    );
+
+
+  const searchButton =
+    document.getElementById(
+      "wishlistSearchButton"
+    );
+
+
+  const searchInput =
+    document.getElementById(
+      "wishlistSearch"
+    );
+
+
+  const tradeButton =
+    document.getElementById(
+      "starwishTradeButton"
+    );
+
+
+  previous.addEventListener(
+
+    "click",
+
+    function () {
+
+      previousCard();
+
+    }
+
+  );
+
+
+  next.addEventListener(
+
+    "click",
+
+    function () {
+
+      nextCard();
+
+    }
+
+  );
+
+
+  nextRound.addEventListener(
+
+    "click",
+
+    function () {
+
+      startNextRound();
+
+    }
+
+  );
+
+
+  searchButton.addEventListener(
+
+    "click",
+
+    function () {
+
+      runWishlistSearch();
+
+    }
+
+  );
+
+
+  /*
+  Live search as a bonus.
+
+  The SEARCH button still works even
+  if a particular keyboard event is weird.
+  */
+
+  searchInput.addEventListener(
+
+    "input",
+
+    function () {
+
+      renderSearchResults(
+        searchInput.value
+      );
+
+    }
+
+  );
+
+
+  searchInput.addEventListener(
+
+    "keyup",
+
+    function () {
+
+      renderSearchResults(
+        searchInput.value
+      );
+
+    }
+
+  );
+
+
+  tradeButton.addEventListener(
+
+    "click",
+
+    function () {
+
+      tradeForStarwishSlot();
+
+    }
+
+  );
+
+
+  setupCardSwipe();
 
 }
 
@@ -6634,7 +6784,7 @@ window.addEventListener(
 
 /*
 ========================================================
-START
+STARTUP
 ========================================================
 */
 
@@ -6646,6 +6796,8 @@ window.addEventListener(
   function () {
 
     updateSaveCards();
+
+    setupInterfaceButtons();
 
   }
 
