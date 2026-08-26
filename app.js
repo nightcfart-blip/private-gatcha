@@ -1,5 +1,3 @@
-console.log("APP.JS HAS LOADED");
-
 alert("APP.JS IS RUNNING");
 
 window.addEventListener("DOMContentLoaded", function () {
@@ -11,47 +9,105 @@ window.addEventListener("DOMContentLoaded", function () {
     document.getElementById("cardStage");
 
 
-  let rollCount = 0;
-
-  let characterCount = 0;
-
+  let message = "";
 
   if (
-    typeof rollDatabase !== "undefined"
-    &&
-    Array.isArray(rollDatabase)
+    typeof rollDatabase === "undefined"
   ) {
 
-    rollCount =
+    message =
+      "rollDatabase is UNDEFINED";
+
+  }
+
+  else if (
+    !Array.isArray(rollDatabase)
+  ) {
+
+    message =
+      "rollDatabase exists, but is NOT an array";
+
+  }
+
+  else {
+
+    const total =
       rollDatabase.length;
 
 
-    characterCount =
+    const first =
+      rollDatabase[0];
+
+
+    const firstTenTypes =
+      rollDatabase
+        .slice(0, 10)
+        .map(function (entry) {
+
+          return entry?.type;
+
+        });
+
+
+    const characterCount =
       rollDatabase.filter(function (entry) {
 
-        return (
-          entry
-          &&
-          entry.type === "character"
-        );
+        return entry?.type === "character";
 
       }).length;
 
+
+    const currencyCount =
+      rollDatabase.filter(function (entry) {
+
+        return entry?.type === "currency";
+
+      }).length;
+
+
+    const emptyCount =
+      rollDatabase.filter(function (entry) {
+
+        return entry?.type === "empty";
+
+      }).length;
+
+
+    message =
+      "TOTAL: "
+      +
+      total
+      +
+      "\n\nCHARACTERS: "
+      +
+      characterCount
+      +
+      "\nCURRENCY: "
+      +
+      currencyCount
+      +
+      "\nEMPTY: "
+      +
+      emptyCount
+      +
+      "\n\nFIRST ENTRY:\n"
+      +
+      JSON.stringify(first, null, 2)
+      +
+      "\n\nFIRST 10 TYPES:\n"
+      +
+      JSON.stringify(firstTenTypes);
+
   }
+
+
+  alert(message);
 
 
   if (databaseStatus) {
 
     databaseStatus.textContent =
-      "JS ONLINE • "
-      +
-      rollCount
-      +
-      " roll entries • "
-      +
-      characterCount
-      +
-      " characters";
+      message.replaceAll("\n", " • ");
 
   }
 
@@ -64,15 +120,11 @@ window.addEventListener("DOMContentLoaded", function () {
 
         <span>✓</span>
 
-        APP.JS IS WORKING
+        DATABASE TEST COMPLETE
 
         <br><br>
 
-        ${rollCount} roll entries
-
-        <br>
-
-        ${characterCount} characters
+        Check the alert.
 
       </div>
 
