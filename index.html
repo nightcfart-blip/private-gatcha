@@ -29,7 +29,7 @@
 
   <link
     rel="stylesheet"
-    href="style.css?v=70"
+    href="style.css?v=90"
   >
 
 </head>
@@ -38,9 +38,9 @@
 <body>
 
 
-<!-- ================================================= -->
+<!-- ====================================================== -->
 <!-- SAVE SELECT -->
-<!-- ================================================= -->
+<!-- ====================================================== -->
 
 <section
   id="saveScreen"
@@ -49,23 +49,29 @@
 
   <div class="save-shell">
 
+
     <div class="ornament">
       ✦
     </div>
+
 
     <p class="overline">
       PRIVATE COLLECTION
     </p>
 
+
     <h1 class="save-logo">
       Gacha
     </h1>
 
+
     <div class="gold-line"></div>
+
 
     <p class="save-intro">
       Select a collection
     </p>
+
 
 
     <div class="save-list">
@@ -79,6 +85,7 @@
         <div class="save-file-number">
           I
         </div>
+
 
         <div class="save-file-content">
 
@@ -95,6 +102,7 @@
           </p>
 
         </div>
+
 
         <button
           class="ellipsis"
@@ -116,6 +124,7 @@
           II
         </div>
 
+
         <div class="save-file-content">
 
           <span class="save-label">
@@ -131,6 +140,7 @@
           </p>
 
         </div>
+
 
         <button
           class="ellipsis"
@@ -152,6 +162,7 @@
           III
         </div>
 
+
         <div class="save-file-content">
 
           <span class="save-label">
@@ -167,6 +178,7 @@
           </p>
 
         </div>
+
 
         <button
           class="ellipsis"
@@ -186,9 +198,9 @@
 
 
 
-<!-- ================================================= -->
+<!-- ====================================================== -->
 <!-- GAME -->
-<!-- ================================================= -->
+<!-- ====================================================== -->
 
 <section
   id="gameScreen"
@@ -196,927 +208,1012 @@
 >
 
 
-<header class="app-header">
+  <!-- HEADER -->
 
-  <div class="brand">
-
-    <span class="brand-symbol">
-      ◈
-    </span>
-
-    <span>
-      PRIVATE GACHA
-    </span>
-
-  </div>
+  <header class="app-header">
 
 
-  <button
-    class="save-indicator"
-    onclick="showSaveScreen()"
-  >
+    <div class="brand">
 
-    SAVE
-
-    <strong id="currentSlot">
-      1
-    </strong>
-
-  </button>
-
-</header>
-
-
-
-<nav class="main-nav">
-
-  <button
-    class="nav-button active"
-    data-page="rolls"
-    onclick="showPage('rolls', this)"
-  >
-    Rolls
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="profile"
-    onclick="showPage('profile', this)"
-  >
-    Profile
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="collection"
-    onclick="showPage('collection', this)"
-  >
-    Collection
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="wishlist"
-    onclick="showPage('wishlist', this)"
-  >
-    Wishlist
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="badges"
-    onclick="showPage('badges', this)"
-  >
-    Badges
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="tower"
-    onclick="showPage('tower', this)"
-  >
-    Tower
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="shop"
-    onclick="showPage('shop', this)"
-  >
-    Shop
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="spheres"
-    onclick="showPage('spheres', this)"
-  >
-    Spheres
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="gamble"
-    onclick="showPage('gamble', this)"
-  >
-    Gamble
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="stats"
-    onclick="showPage('stats', this)"
-  >
-    Stats
-  </button>
-
-  <button
-    class="nav-button"
-    data-page="save"
-    onclick="showPage('save', this)"
-  >
-    Save
-  </button>
-
-</nav>
-
-
-
-<!-- ================================================= -->
-<!-- ROLLS -->
-<!-- ================================================= -->
-
-<main
-  id="page-rolls"
-  class="game-page active-page"
->
-
-
-  <section class="round-strip">
-
-
-    <div class="round-emblem">
-
-      <small>
-        ROUND
-      </small>
-
-      <strong id="roundDisplay">
-        1
-      </strong>
-
-    </div>
-
-
-    <div class="round-resource">
+      <span class="brand-symbol">
+        ◈
+      </span>
 
       <span>
-        ROLLS
+        PRIVATE GACHA
       </span>
 
-      <strong id="rollsDisplay">
-        6
-      </strong>
-
     </div>
-
-
-    <div class="round-resource">
-
-      <span>
-        CLAIM
-      </span>
-
-      <strong id="claimsDisplay">
-        1
-      </strong>
-
-    </div>
-
-
-    <div class="round-resource">
-
-      <span>
-        BALANCE
-      </span>
-
-      <strong>
-
-        <i class="currency-symbol">
-          ◈
-        </i>
-
-        <span id="currencyDisplay">
-          0
-        </span>
-
-      </strong>
-
-    </div>
-
-
-  </section>
-
-
-
-  <section class="roll-title-row">
-
-    <div>
-
-      <p class="overline">
-        CURRENT ROUND
-      </p>
-
-      <h1>
-        Draws
-      </h1>
-
-    </div>
-
-
-    <div class="roll-position">
-
-      <span id="cardPosition">
-        1 / 6
-      </span>
-
-      <small>
-        drag or swipe
-      </small>
-
-    </div>
-
-  </section>
-
-
-
-  <div
-    id="roundNotice"
-    class="round-notice hidden"
-  >
-  </div>
-
-
-
-  <div class="deck-shell">
 
 
     <button
-      class="deck-arrow left"
-      onclick="moveCard(-1)"
-      aria-label="Previous card"
+      class="save-indicator"
+      onclick="showSaveScreen()"
     >
-      ‹
+
+      SAVE
+
+      <strong id="currentSlot">
+        1
+      </strong>
+
     </button>
 
 
-    <section
-      id="rollRail"
-      class="roll-rail"
+  </header>
+
+
+
+  <!-- NAVIGATION -->
+
+  <nav class="main-nav">
+
+
+    <button
+      class="nav-button active"
+      data-page="rolls"
+      onclick="showPage('rolls', this)"
     >
+      Rolls
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="profile"
+      onclick="showPage('profile', this)"
+    >
+      Profile
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="collection"
+      onclick="showPage('collection', this)"
+    >
+      Collection
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="wishlist"
+      onclick="showPage('wishlist', this)"
+    >
+      Wishlist
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="badges"
+      onclick="showPage('badges', this)"
+    >
+      Badges
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="tower"
+      onclick="showPage('tower', this)"
+    >
+      Tower
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="shop"
+      onclick="showPage('shop', this)"
+    >
+      Shop
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="spheres"
+      onclick="showPage('spheres', this)"
+    >
+      Spheres
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="gamble"
+      onclick="showPage('gamble', this)"
+    >
+      Gamble
+    </button>
+
+
+    <button
+      class="nav-button"
+      data-page="save"
+      onclick="showPage('save', this)"
+    >
+      Save
+    </button>
+
+
+  </nav>
+
+
+
+  <!-- ====================================================== -->
+  <!-- ROLLS -->
+  <!-- ====================================================== -->
+
+  <main
+    id="page-rolls"
+    class="game-page active-page"
+  >
+
+
+    <section class="round-strip">
+
+
+      <div class="round-emblem">
+
+        <small>
+          ROUND
+        </small>
+
+        <strong id="roundDisplay">
+          1
+        </strong>
+
+      </div>
+
+
+      <div class="round-resource">
+
+        <span>
+          ROLLS
+        </span>
+
+        <strong id="rollsDisplay">
+          6
+        </strong>
+
+      </div>
+
+
+      <div class="round-resource">
+
+        <span>
+          CLAIM
+        </span>
+
+        <strong id="claimsDisplay">
+          1
+        </strong>
+
+      </div>
+
+
+      <div class="round-resource">
+
+        <span>
+          BALANCE
+        </span>
+
+        <strong>
+
+          <i class="currency-symbol">
+            ◈
+          </i>
+
+          <span id="currencyDisplay">
+            0
+          </span>
+
+        </strong>
+
+      </div>
+
+
     </section>
 
 
-    <button
-      class="deck-arrow right"
-      onclick="moveCard(1)"
-      aria-label="Next card"
+
+    <section class="roll-title-row">
+
+
+      <div>
+
+        <p class="overline">
+          CURRENT ROUND
+        </p>
+
+        <h1>
+          Draws
+        </h1>
+
+      </div>
+
+
+      <div class="roll-position">
+
+        <span id="cardPosition">
+          1 / 6
+        </span>
+
+        <small>
+          swipe or use arrows
+        </small>
+
+      </div>
+
+
+    </section>
+
+
+
+    <div
+      id="roundNotice"
+      class="round-notice hidden"
     >
-      ›
-    </button>
-
-
-  </div>
-
-
-
-  <section class="next-round-area">
-
-    <div class="round-rule">
-      ✦
     </div>
 
-    <p id="nextClaimNotice">
-      Next claim regeneration on Round 5
-    </p>
-
-    <button
-      class="next-round-button"
-      onclick="startNextRound()"
-    >
-      BEGIN NEXT ROUND
-    </button>
-
-  </section>
 
 
-</main>
+    <!-- ================================================== -->
+    <!-- SINGLE CARD PAGER -->
+    <!-- ================================================== -->
+
+    <section class="card-pager">
+
+
+      <button
+        id="previousCardButton"
+        class="pager-arrow"
+        type="button"
+      >
+        ‹
+      </button>
 
 
 
-<!-- ================================================= -->
-<!-- PROFILE -->
-<!-- ================================================= -->
+      <div
+        id="cardStage"
+        class="card-stage"
+      >
 
-<main
-  id="page-profile"
-  class="game-page"
->
+        <div class="loading-card">
 
-  <section class="page-heading">
+          <span>
+            ◇
+          </span>
 
-    <p class="overline">
-      COLLECTION STATUS
-    </p>
+          Loading roll...
 
-    <h1>
-      Profile
-    </h1>
+        </div>
 
-  </section>
+      </div>
 
 
-  <section class="profile-panel">
 
-    <div class="profile-row">
-      <span>Round</span>
-      <strong id="profileRound">1</strong>
+      <button
+        id="nextCardButton"
+        class="pager-arrow"
+        type="button"
+      >
+        ›
+      </button>
+
+
+    </section>
+
+
+
+    <div class="page-dots">
+
+      <div
+        id="cardDots"
+        class="card-dots"
+      >
+      </div>
+
     </div>
 
-    <div class="profile-row">
-      <span>Rolls</span>
-      <strong id="profileRolls">6</strong>
-    </div>
 
-    <div class="profile-row">
-      <span>Claim</span>
-      <strong id="profileClaims">1</strong>
-    </div>
 
-    <div class="profile-row">
-      <span>Stored Claims</span>
-      <strong id="profileStoredClaims">0 / 0</strong>
-    </div>
+    <section class="next-round-area">
 
-    <div class="profile-row">
-      <span>Wishlist Slots</span>
-      <strong id="profileWishlistSlots">10</strong>
-    </div>
 
-    <div class="profile-row">
-      <span>◈ Bonus when Wished</span>
-      <strong id="profileWishBonus">0</strong>
-    </div>
+      <div class="round-rule">
+        ✦
+      </div>
 
-    <div class="profile-row">
-      <span>Starwish Slots</span>
-      <strong id="profileStarwishSlots">0</strong>
-    </div>
 
-    <div class="profile-row">
-      <span>Spawnbonus for Wishes</span>
-      <strong id="profileWishSpawn">0%</strong>
-    </div>
+      <p id="nextClaimNotice">
+        Next claim regeneration on Round 5
+      </p>
 
-    <div class="profile-row">
-      <span>Additional Spawnbonus for Starwishes</span>
-      <strong id="profileStarwishSpawn">0%</strong>
-    </div>
 
-    <div class="profile-row">
-      <span>Rollpool</span>
-      <strong id="profileRollpool">0</strong>
-    </div>
+      <button
+        id="nextRoundButton"
+        class="next-round-button"
+        type="button"
+      >
+        BEGIN NEXT ROUND
+      </button>
 
-  </section>
+
+    </section>
+
+
+  </main>
 
 
 
-  <section class="profile-section">
+  <!-- ====================================================== -->
+  <!-- PROFILE -->
+  <!-- ====================================================== -->
 
-    <div class="section-ornament">
-      ◈
-    </div>
+  <main
+    id="page-profile"
+    class="game-page"
+  >
 
-    <h2>
-      Currency
-    </h2>
+
+    <section class="page-heading">
+
+      <p class="overline">
+        COLLECTION STATUS
+      </p>
+
+      <h1>
+        Profile
+      </h1>
+
+    </section>
+
 
 
     <section class="profile-panel">
 
-      <div class="profile-row">
-        <span>◈ Balance</span>
-        <strong id="profileCurrency">0</strong>
-      </div>
 
       <div class="profile-row">
-        <span>◈ Reaction Power</span>
-        <strong id="profileReactionPower">100%</strong>
+        <span>Round</span>
+        <strong id="profileRound">1</strong>
       </div>
 
-      <div class="profile-row">
-        <span>◈ Reaction Power Cost</span>
-        <strong id="profileReactionCost">100%</strong>
-      </div>
 
       <div class="profile-row">
-        <span>◈ Power Regeneration per Round</span>
-        <strong id="profileReactionRegen">1%</strong>
+        <span>Rolls</span>
+        <strong id="profileRolls">6</strong>
       </div>
 
-      <div class="profile-row">
-        <span>◈ 10th Key Bonus</span>
-        <strong>10,000 ◈</strong>
-      </div>
 
       <div class="profile-row">
-        <span>Random ◈ per White ◈</span>
-        <strong>3–4</strong>
+        <span>Claim</span>
+        <strong id="profileClaims">1</strong>
       </div>
+
+
+      <div class="profile-row">
+        <span>Stored Claims</span>
+        <strong id="profileStoredClaims">0 / 0</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Wishlist Slots</span>
+        <strong id="profileWishlistSlots">10</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>◈ Bonus when Wished</span>
+        <strong id="profileWishBonus">0</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Starwish Slots</span>
+        <strong id="profileStarwishSlots">0</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Spawnbonus for Wishes</span>
+        <strong id="profileWishSpawn">0%</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Additional Spawnbonus for Starwishes</span>
+        <strong id="profileStarwishSpawn">0%</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Rollpool</span>
+        <strong id="profileRollpool">0</strong>
+      </div>
+
 
     </section>
 
-  </section>
 
 
-
-  <section class="reaction-section">
-
-    <p class="section-caption">
-      ◈ RARITY & VALUE
-    </p>
+    <section class="profile-section">
 
 
-    <div class="reaction-list">
-
-      <div>
-        <span><i class="reaction-purple">◈</i> Purple</span>
-        <span>4.4%</span>
-        <strong>1,000</strong>
+      <div class="section-ornament">
+        ◈
       </div>
 
-      <div>
-        <span><i class="reaction-blue">◈</i> Blue</span>
-        <span>30.1%</span>
-        <strong>1,001–1,500</strong>
+
+      <h2>
+        Currency
+      </h2>
+
+
+      <section class="profile-panel">
+
+
+        <div class="profile-row">
+          <span>◈ Balance</span>
+          <strong id="profileCurrency">0</strong>
+        </div>
+
+
+        <div class="profile-row">
+          <span>◈ Reaction Power</span>
+          <strong id="profileReactionPower">100%</strong>
+        </div>
+
+
+        <div class="profile-row">
+          <span>◈ Reaction Power Cost</span>
+          <strong id="profileReactionCost">100%</strong>
+        </div>
+
+
+        <div class="profile-row">
+          <span>◈ Power Regeneration per Round</span>
+          <strong id="profileReactionRegen">1%</strong>
+        </div>
+
+
+        <div class="profile-row">
+          <span>◈ 10th Key Bonus</span>
+          <strong>10,000 ◈</strong>
+        </div>
+
+
+        <div class="profile-row">
+          <span>Random ◈ per White ◈</span>
+          <strong>3–4</strong>
+        </div>
+
+
+      </section>
+
+
+    </section>
+
+
+
+    <section class="reaction-section">
+
+
+      <p class="section-caption">
+        ◈ RARITY & VALUE
+      </p>
+
+
+      <div class="reaction-list">
+
+
+        <div>
+          <span><i class="reaction-purple">◈</i> Purple</span>
+          <span>4.4%</span>
+          <strong>1,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-blue">◈</i> Blue</span>
+          <span>30.1%</span>
+          <strong>1,001–1,500</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-teal">◈</i> Teal</span>
+          <span>10.1%</span>
+          <strong>1,701–2,200</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-green">◈</i> Green</span>
+          <span>10.1%</span>
+          <strong>2,501–3,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-yellow">◈</i> Yellow</span>
+          <span>30.1%</span>
+          <strong>4,001–5,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-orange">◈</i> Orange</span>
+          <span>10.1%</span>
+          <strong>7,001–8,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-red">◈</i> Red</span>
+          <span>0.26%</span>
+          <strong>14,001–15,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-rainbow">◈</i> Rainbow</span>
+          <span>0.044%</span>
+          <strong>30,001–31,000</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-white">◈</i> White</span>
+          <span>4.4%</span>
+          <strong>3–4 random</strong>
+        </div>
+
+
+        <div>
+          <span><i class="reaction-black">◈</i> Black</span>
+          <span>0.596%</span>
+          <strong>—</strong>
+        </div>
+
+
       </div>
 
-      <div>
-        <span><i class="reaction-teal">◈</i> Teal</span>
-        <span>10.1%</span>
-        <strong>1,701–2,200</strong>
+
+    </section>
+
+
+
+    <section class="profile-panel">
+
+
+      <div class="profile-row">
+        <span>Total Keys</span>
+        <strong id="profileKeys">0</strong>
       </div>
 
-      <div>
-        <span><i class="reaction-green">◈</i> Green</span>
-        <span>10.1%</span>
-        <strong>2,501–3,000</strong>
+
+      <div class="profile-row">
+        <span>Chance Additional Key</span>
+        <strong>0%</strong>
       </div>
 
-      <div>
-        <span><i class="reaction-yellow">◈</i> Yellow</span>
-        <span>30.1%</span>
-        <strong>4,001–5,000</strong>
+
+      <div class="profile-row">
+        <span>Sphere Value</span>
+        <strong id="profileSphereValue">0</strong>
       </div>
 
-      <div>
-        <span><i class="reaction-orange">◈</i> Orange</span>
-        <span>10.1%</span>
-        <strong>7,001–8,000</strong>
-      </div>
 
-      <div>
-        <span><i class="reaction-red">◈</i> Red</span>
-        <span>0.26%</span>
-        <strong>14,001–15,000</strong>
-      </div>
-
-      <div>
-        <span><i class="reaction-rainbow">◈</i> Rainbow</span>
-        <span>0.044%</span>
-        <strong>30,001–31,000</strong>
-      </div>
-
-      <div>
-        <span><i class="reaction-white">◈</i> White</span>
-        <span>4.4%</span>
-        <strong>3–4 random</strong>
-      </div>
-
-      <div>
-        <span><i class="reaction-black">◈</i> Black</span>
-        <span>0.596%</span>
-        <strong>—</strong>
-      </div>
-
-    </div>
-
-  </section>
+    </section>
 
 
-  <section class="profile-panel">
-
-    <div class="profile-row">
-      <span>Total Keys</span>
-      <strong id="profileKeys">0</strong>
-    </div>
-
-    <div class="profile-row">
-      <span>Chance Additional Key</span>
-      <strong>0%</strong>
-    </div>
-
-    <div class="profile-row">
-      <span>Sphere Value</span>
-      <strong id="profileSphereValue">0</strong>
-    </div>
-
-  </section>
-
-</main>
+  </main>
 
 
 
-<!-- ================================================= -->
-<!-- COLLECTION -->
-<!-- ================================================= -->
+  <!-- ====================================================== -->
+  <!-- COLLECTION -->
+  <!-- ====================================================== -->
 
-<main
-  id="page-collection"
-  class="game-page"
->
-
-  <section class="page-heading">
-
-    <p class="overline">
-      ARCHIVE
-    </p>
-
-    <h1>
-      Collection
-    </h1>
-
-  </section>
-
-
-  <div
-    id="collectionList"
-    class="character-list"
-  >
-  </div>
-
-</main>
-
-
-
-<!-- ================================================= -->
-<!-- WISHLIST -->
-<!-- ================================================= -->
-
-<main
-  id="page-wishlist"
-  class="game-page"
->
-
-  <section class="page-heading">
-
-    <p class="overline">
-      DESIRES
-    </p>
-
-    <h1>
-      Wishlist
-    </h1>
-
-    <p class="wishlist-count">
-
-      <span id="wishlistUsed">
-        0
-      </span>
-
-      /
-
-      <span id="wishlistMax">
-        10
-      </span>
-
-      wishes
-
-      ·
-
-      <span id="starwishUsed">
-        0
-      </span>
-
-      /
-
-      <span id="starwishMax">
-        0
-      </span>
-
-      starwishes
-
-    </p>
-
-  </section>
-
-
-
-  <section
-    id="starwishTradePanel"
-    class="wishlist-section hidden"
+  <main
+    id="page-collection"
+    class="game-page"
   >
 
-    <p class="section-caption">
-      STARWISH TRADING
-    </p>
 
-    <p
-      id="starwishTradeText"
-      class="small-copy"
-    >
-    </p>
+    <section class="page-heading">
 
-    <button
-      class="luxury-button"
-      onclick="tradeForStarwishSlot()"
-    >
-      TRADE FOR STARWISH SLOT
-    </button>
+      <p class="overline">
+        ARCHIVE
+      </p>
 
-  </section>
+      <h1>
+        Collection
+      </h1>
 
-
-
-  <section class="wishlist-section">
-
-    <p class="section-caption">
-      CURRENT WISHES
-    </p>
-
-    <div
-      id="wishlistCurrent"
-      class="character-list inner-list"
-    >
-    </div>
-
-  </section>
-
-
-
-  <section class="wishlist-section">
-
-    <p class="section-caption">
-      CHARACTER SEARCH
-    </p>
-
-
-    <input
-      id="wishlistSearch"
-      class="wishlist-search"
-      type="search"
-      inputmode="search"
-      autocomplete="off"
-      autocorrect="off"
-      autocapitalize="off"
-      spellcheck="false"
-      placeholder="Try: Nami, One Piece, Gojo..."
-      oninput="searchWishlistCharacters(this.value)"
-      onkeyup="searchWishlistCharacters(this.value)"
-      onchange="searchWishlistCharacters(this.value)"
-    >
-
-
-    <p
-      id="searchStatus"
-      class="search-status"
-    >
-      Type at least 2 letters.
-    </p>
+    </section>
 
 
     <div
-      id="wishlistSearchResults"
-      class="character-list inner-list"
+      id="collectionList"
+      class="character-list"
     >
     </div>
 
-  </section>
 
-
-</main>
+  </main>
 
 
 
-<!-- ================================================= -->
-<!-- BADGES -->
-<!-- ================================================= -->
+  <!-- ====================================================== -->
+  <!-- WISHLIST -->
+  <!-- ====================================================== -->
 
-<main
-  id="page-badges"
-  class="game-page"
->
-
-  <section class="page-heading">
-
-    <p class="overline">
-      INSIGNIA
-    </p>
-
-    <h1>
-      Badges
-    </h1>
-
-    <p class="wishlist-count">
-
-      ◈
-
-      <span id="badgeBalance">
-        0
-      </span>
-
-    </p>
-
-  </section>
-
-
-  <div
-    id="badgeList"
-    class="badge-list"
+  <main
+    id="page-wishlist"
+    class="game-page"
   >
-  </div>
-
-</main>
 
 
-
-<!-- ================================================= -->
-<!-- SPHERES -->
-<!-- ================================================= -->
-
-<main
-  id="page-spheres"
-  class="game-page"
->
-
-  <section class="page-heading">
-
-    <p class="overline">
-      SPHERES
-    </p>
-
-    <h1>
-      Sphere Treasury
-    </h1>
-
-  </section>
+    <section class="page-heading">
 
 
-  <section class="profile-panel">
-
-    <div class="profile-row">
-      <span>Unlocked</span>
-      <strong id="sphereUnlocked">No</strong>
-    </div>
-
-    <div class="profile-row">
-      <span>Total Sphere Value</span>
-      <strong id="sphereValue">0</strong>
-    </div>
-
-    <div class="profile-row">
-      <span>Sphere Draws</span>
-      <strong id="sphereDraws">0</strong>
-    </div>
-
-  </section>
+      <p class="overline">
+        DESIRES
+      </p>
 
 
-  <div
-    id="sphereInventory"
-    class="sphere-inventory"
+      <h1>
+        Wishlist
+      </h1>
+
+
+      <p class="wishlist-count">
+
+        <span id="wishlistUsed">
+          0
+        </span>
+
+        /
+
+        <span id="wishlistMax">
+          10
+        </span>
+
+        wishes
+
+        ·
+
+        <span id="starwishUsed">
+          0
+        </span>
+
+        /
+
+        <span id="starwishMax">
+          0
+        </span>
+
+        starwishes
+
+      </p>
+
+
+    </section>
+
+
+
+    <section
+      id="starwishTradePanel"
+      class="wishlist-section hidden"
+    >
+
+
+      <p class="section-caption">
+        STARWISH TRADING
+      </p>
+
+
+      <p
+        id="starwishTradeText"
+        class="small-copy"
+      >
+      </p>
+
+
+      <button
+        id="starwishTradeButton"
+        class="luxury-button"
+        type="button"
+      >
+        TRADE FOR STARWISH SLOT
+      </button>
+
+
+    </section>
+
+
+
+    <section class="wishlist-section">
+
+
+      <p class="section-caption">
+        CURRENT WISHES
+      </p>
+
+
+      <div
+        id="wishlistCurrent"
+        class="character-list inner-list"
+      >
+      </div>
+
+
+    </section>
+
+
+
+    <section class="wishlist-section search-section">
+
+
+      <p class="section-caption">
+        CHARACTER DATABASE
+      </p>
+
+
+      <p
+        id="databaseStatus"
+        class="database-status"
+      >
+        Loading character database...
+      </p>
+
+
+
+      <div class="search-row">
+
+
+        <input
+          id="wishlistSearch"
+          class="wishlist-search"
+          type="text"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="Name or series..."
+        >
+
+
+        <button
+          id="wishlistSearchButton"
+          class="search-button"
+          type="button"
+        >
+          SEARCH
+        </button>
+
+
+      </div>
+
+
+
+      <p
+        id="searchStatus"
+        class="search-status"
+      >
+        Showing the first characters in the database.
+      </p>
+
+
+
+      <div
+        id="wishlistSearchResults"
+        class="character-list inner-list"
+      >
+      </div>
+
+
+    </section>
+
+
+  </main>
+
+
+
+  <!-- ====================================================== -->
+  <!-- BADGES -->
+  <!-- ====================================================== -->
+
+  <main
+    id="page-badges"
+    class="game-page"
   >
-  </div>
-
-</main>
 
 
+    <section class="page-heading">
 
-<!-- ================================================= -->
-<!-- PLACEHOLDERS -->
-<!-- ================================================= -->
+      <p class="overline">
+        INSIGNIA
+      </p>
 
-<main
-  id="page-tower"
-  class="game-page"
->
+      <h1>
+        Badges
+      </h1>
 
-  <section class="placeholder-page">
+      <p class="wishlist-count">
+        ◈ <span id="badgeBalance">0</span>
+      </p>
 
-    <p class="overline">
-      ASCENSION
-    </p>
-
-    <h1>
-      Infinite Tower
-    </h1>
-
-  </section>
-
-</main>
+    </section>
 
 
-<main
-  id="page-shop"
-  class="game-page"
->
-
-  <section class="placeholder-page">
-
-    <p class="overline">
-      EXCHANGE
-    </p>
-
-    <h1>
-      Shop
-    </h1>
-
-  </section>
-
-</main>
-
-
-<main
-  id="page-gamble"
-  class="game-page"
->
-
-  <section class="placeholder-page">
-
-    <p class="overline">
-      CHANCE
-    </p>
-
-    <h1>
-      Gamble
-    </h1>
-
-  </section>
-
-</main>
-
-
-<main
-  id="page-stats"
-  class="game-page"
->
-
-  <section class="placeholder-page">
-
-    <p class="overline">
-      RECORDS
-    </p>
-
-    <h1>
-      Statistics
-    </h1>
-
-  </section>
-
-</main>
-
-
-
-<!-- ================================================= -->
-<!-- SAVE -->
-<!-- ================================================= -->
-
-<main
-  id="page-save"
-  class="game-page"
->
-
-  <section class="placeholder-page">
-
-    <p class="overline">
-      COLLECTION
-    </p>
-
-    <h1>
-      Save
-    </h1>
-
-    <p id="saveStatus">
-      Autosave active.
-    </p>
-
-    <button
-      class="luxury-button"
-      onclick="saveGame(true)"
+    <div
+      id="badgeList"
+      class="badge-list"
     >
-      SAVE NOW
-    </button>
+    </div>
 
-    <button
-      class="luxury-button secondary"
-      onclick="showSaveScreen()"
+
+  </main>
+
+
+
+  <!-- ====================================================== -->
+  <!-- SPHERES -->
+  <!-- ====================================================== -->
+
+  <main
+    id="page-spheres"
+    class="game-page"
+  >
+
+
+    <section class="page-heading">
+
+      <p class="overline">
+        SPHERES
+      </p>
+
+      <h1>
+        Sphere Treasury
+      </h1>
+
+    </section>
+
+
+    <section class="profile-panel">
+
+
+      <div class="profile-row">
+        <span>Unlocked</span>
+        <strong id="sphereUnlocked">No</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Total Sphere Value</span>
+        <strong id="sphereValue">0</strong>
+      </div>
+
+
+      <div class="profile-row">
+        <span>Sphere Draws</span>
+        <strong id="sphereDraws">0</strong>
+      </div>
+
+
+    </section>
+
+
+    <div
+      id="sphereInventory"
+      class="sphere-inventory"
     >
-      RETURN TO SAVE SELECT
-    </button>
+    </div>
 
-  </section>
 
-</main>
+  </main>
+
+
+
+  <!-- PLACEHOLDERS -->
+
+  <main
+    id="page-tower"
+    class="game-page"
+  >
+
+    <section class="placeholder-page">
+      <p class="overline">ASCENSION</p>
+      <h1>Infinite Tower</h1>
+    </section>
+
+  </main>
+
+
+  <main
+    id="page-shop"
+    class="game-page"
+  >
+
+    <section class="placeholder-page">
+      <p class="overline">EXCHANGE</p>
+      <h1>Shop</h1>
+    </section>
+
+  </main>
+
+
+  <main
+    id="page-gamble"
+    class="game-page"
+  >
+
+    <section class="placeholder-page">
+      <p class="overline">CHANCE</p>
+      <h1>Gamble</h1>
+    </section>
+
+  </main>
+
+
+
+  <!-- SAVE -->
+
+  <main
+    id="page-save"
+    class="game-page"
+  >
+
+    <section class="placeholder-page">
+
+      <p class="overline">
+        COLLECTION
+      </p>
+
+      <h1>
+        Save
+      </h1>
+
+      <p id="saveStatus">
+        Autosave active.
+      </p>
+
+
+      <button
+        class="luxury-button"
+        onclick="saveGame(true)"
+      >
+        SAVE NOW
+      </button>
+
+
+      <button
+        class="luxury-button secondary"
+        onclick="showSaveScreen()"
+      >
+        SAVE SELECT
+      </button>
+
+    </section>
+
+  </main>
 
 
 </section>
 
 
 
-<!-- ================================================= -->
-<!-- SAVE OPTIONS -->
-<!-- ================================================= -->
+<!-- ====================================================== -->
+<!-- SAVE MODAL -->
+<!-- ====================================================== -->
 
 <div
   id="saveModal"
@@ -1125,19 +1222,23 @@
 
   <div class="modal-sheet">
 
+
     <p class="overline">
       SAVE OPTIONS
     </p>
 
+
     <h2 id="saveModalTitle">
       Save 1
     </h2>
+
 
     <button
       onclick="overwriteSelectedSave()"
     >
       Copy Current Save Here
     </button>
+
 
     <button
       class="danger"
@@ -1146,11 +1247,13 @@
       Reset Save
     </button>
 
+
     <button
       onclick="closeSaveMenu()"
     >
       Cancel
     </button>
+
 
   </div>
 
@@ -1158,8 +1261,12 @@
 
 
 
-<script src="data.js?v=70"></script>
-<script src="app.js?v=70"></script>
+<!-- IMPORTANT: DATA FIRST -->
+<script src="data.js?v=90"></script>
+
+<!-- APP SECOND -->
+<script src="app.js?v=90"></script>
+
 
 </body>
 
