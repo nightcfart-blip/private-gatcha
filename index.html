@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,9 +10,12 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="data.js" defer></script>
+
+    <!-- Enable once effects.js has been implemented. -->
+    <!-- <script src="effects.js" defer></script> -->
+
     <script src="app.js" defer></script>
 </head>
-
 <body>
 
 <div class="app-shell">
@@ -21,11 +25,10 @@
     <aside class="sidebar">
 
         <div class="brand">
-            <div class="brand-icon">✦</div>
-
-            <div>
-                <h1>ANIME ARCHIVE</h1>
-                <span>Card Collection Engine</span>
+            <div class="brand-emblem">✦</div>
+            <div class="brand-text">
+                <strong>ANIME</strong>
+                <span>ARCHIVE</span>
             </div>
         </div>
 
@@ -34,714 +37,660 @@
         <nav class="navigation">
 
             <button class="nav-button active" data-page="roll">
-                <span class="nav-icon">◇</span>
-                Roll
+                <span class="nav-icon">✧</span>
+                <span>Roll</span>
             </button>
 
             <button class="nav-button" data-page="collection">
                 <span class="nav-icon">▤</span>
-                Collection
+                <span>Collection</span>
                 <span class="nav-count" id="navCollectionCount">0</span>
             </button>
 
             <button class="nav-button" data-page="index">
                 <span class="nav-icon">▦</span>
-                Index
-                <span class="nav-count" id="navIndexCount">0</span>
+                <span>Card Index</span>
             </button>
 
-        </nav>
-
-        <div class="nav-label">MANAGEMENT</div>
-
-        <nav class="navigation">
+            <div class="nav-label">MANAGEMENT</div>
 
             <button class="nav-button" data-page="studio">
                 <span class="nav-icon">✎</span>
-                Card Studio
+                <span>Card Studio</span>
             </button>
 
             <button class="nav-button" data-page="settings">
                 <span class="nav-icon">⚙</span>
-                Settings
+                <span>Settings</span>
             </button>
 
         </nav>
 
         <div class="sidebar-bottom">
 
-            <div class="storage-status">
+            <div class="local-status">
                 <span class="status-dot"></span>
                 Local archive
             </div>
 
-            <span class="version">VERSION 1.0.0</span>
+            <div class="version">VERSION 1.1</div>
 
         </div>
 
     </aside>
 
+    <!-- MAIN APPLICATION -->
 
-    <!-- MAIN CONTENT -->
-
-    <main class="main-content">
+    <main class="workspace">
 
         <header class="topbar">
 
-            <div>
-                <div class="eyebrow">ANIME ARCHIVE</div>
-                <h2 id="pageTitle">Roll</h2>
+            <div class="page-heading">
+                <div class="eyebrow">PERSONAL CARD ARCHIVE</div>
+                <h1 id="pageTitle">Roll</h1>
             </div>
 
-            <div class="topbar-actions">
+            <div class="global-stats">
 
-                <button
-                    class="button secondary small"
-                    id="quickCreateButton"
-                >
-                    + Create card
-                </button>
+                <div class="global-stat">
+                    <span>Total Rolls</span>
+                    <strong id="statRolls">0</strong>
+                </div>
+
+                <div class="global-stat">
+                    <span>Unique Cards</span>
+                    <strong id="statUnique">0</strong>
+                </div>
+
+                <div class="global-stat">
+                    <span>Owned Cards</span>
+                    <strong id="statOwned">0</strong>
+                </div>
+
+                <div class="global-stat">
+                    <span>Completion</span>
+                    <strong id="statCompletion">0%</strong>
+                </div>
 
             </div>
 
         </header>
 
+        <div class="page-container">
 
-        <!-- GLOBAL STATISTICS -->
+            <!-- ROLL PAGE -->
 
-        <section class="statistics">
+            <section class="page active" id="page-roll">
 
-            <article class="stat">
-                <span>Total rolls</span>
-                <strong id="statRolls">0</strong>
-            </article>
+                <div class="roll-layout">
 
-            <article class="stat">
-                <span>Unique cards</span>
-                <strong id="statUnique">0</strong>
-            </article>
+                    <div class="panel roll-panel">
 
-            <article class="stat">
-                <span>Cards owned</span>
-                <strong id="statOwned">0</strong>
-            </article>
+                        <div class="panel-header">
+                            <div>
+                                <div class="eyebrow">THE DRAW</div>
+                                <h2>Discover a card</h2>
+                            </div>
 
-            <article class="stat">
-                <span>Completion</span>
-                <strong id="statCompletion">0%</strong>
-            </article>
-
-        </section>
-
-
-        <!-- ROLL PAGE -->
-
-        <section class="page active" id="page-roll">
-
-            <div class="roll-layout">
-
-                <div class="panel roll-panel">
-
-                    <div class="panel-heading">
-                        <div>
-                            <div class="eyebrow">THE ARCHIVE</div>
-                            <h3>Card rolling</h3>
+                            <span class="small-label" id="poolStatus">
+                                0 available
+                            </span>
                         </div>
 
-                        <span id="poolCount" class="muted">
-                            0 available cards
-                        </span>
-                    </div>
+                        <div class="roll-stage" id="rollStage">
 
-                    <div class="roll-stage" id="rollStage">
+                            <div class="stage-decoration"></div>
 
-                        <div class="stage-decoration"></div>
+                            <div id="rollCardDisplay" class="roll-card-display">
 
-                        <div id="rollCardSlot">
+                                <div class="card-back">
+                                    <div class="back-border"></div>
+                                    <div class="back-inner-border"></div>
+                                    <div class="back-emblem">✦</div>
+                                    <span>ANIME ARCHIVE</span>
+                                    <small>THE UNKNOWN AWAITS</small>
+                                </div>
 
-                            <div class="card-placeholder">
+                            </div>
+
+                        </div>
+
+                        <div class="roll-result" id="rollResult">
+                            <strong>Your next discovery awaits.</strong>
+                            <span>Add cards in the Card Studio to begin.</span>
+                        </div>
+
+                        <div class="roll-actions">
+
+                            <button class="button primary roll-button" id="rollButton">
                                 <span>✦</span>
-                                <small>ANIME ARCHIVE</small>
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    <div class="roll-result" id="rollResult">
-                        <h3>Awaiting discovery</h3>
-                        <p>Create your first card in Card Studio.</p>
-                    </div>
-
-                    <div class="roll-controls">
-
-                        <button
-                            class="button primary roll-button"
-                            id="rollButton"
-                            disabled
-                        >
-                            ROLL CARD
-                        </button>
-
-                        <span class="keyboard-hint">
-                            Press Space to roll
-                        </span>
-
-                    </div>
-
-                </div>
-
-
-                <div class="roll-side">
-
-                    <div class="panel">
-
-                        <div class="panel-heading">
-                            <h3>Recent discoveries</h3>
-                        </div>
-
-                        <div id="recentRolls" class="recent-list">
-                            <div class="empty-small">
-                                No cards rolled yet.
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <div class="panel">
-
-                        <div class="panel-heading">
-                            <h3>Rarity distribution</h3>
-                        </div>
-
-                        <div id="rarityDistribution"></div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- COLLECTION PAGE -->
-
-        <section class="page" id="page-collection">
-
-            <div class="section-heading">
-
-                <div>
-                    <h3>Your collection</h3>
-                    <p>Every card you have successfully obtained.</p>
-                </div>
-
-                <span class="muted" id="collectionResultCount"></span>
-
-            </div>
-
-            <div class="filter-bar" id="collectionFilters"></div>
-
-            <div class="card-grid" id="collectionGrid"></div>
-
-        </section>
-
-
-        <!-- INDEX PAGE -->
-
-        <section class="page" id="page-index">
-
-            <div class="section-heading">
-
-                <div>
-                    <h3>Complete archive</h3>
-                    <p>All available cards and undiscovered variants.</p>
-                </div>
-
-                <span class="muted" id="indexResultCount"></span>
-
-            </div>
-
-            <div class="filter-bar" id="indexFilters"></div>
-
-            <div class="card-grid" id="indexGrid"></div>
-
-        </section>
-
-
-        <!-- CARD STUDIO -->
-
-        <section class="page" id="page-studio">
-
-            <div class="section-heading">
-
-                <div>
-                    <h3>Card Studio</h3>
-                    <p>Create and manage your collectible cards.</p>
-                </div>
-
-                <button class="button secondary" id="newCardButton">
-                    + New blueprint
-                </button>
-
-            </div>
-
-            <div class="studio-layout">
-
-                <!-- EDITOR -->
-
-                <div class="panel editor-panel">
-
-                    <div class="panel-heading">
-                        <h3 id="editorTitle">New card blueprint</h3>
-                    </div>
-
-                    <form id="cardForm">
-
-                        <div class="field">
-                            <label for="cardName">Character name *</label>
-
-                            <input
-                                type="text"
-                                id="cardName"
-                                maxlength="80"
-                                placeholder="Character name"
-                                required
-                            >
-                        </div>
-
-                        <div class="form-row">
-
-                            <div class="field">
-                                <label for="cardSeries">Anime / Set</label>
-
-                                <input
-                                    type="text"
-                                    id="cardSeries"
-                                    maxlength="80"
-                                    placeholder="Series name"
-                                    list="seriesSuggestions"
-                                >
-
-                                <datalist id="seriesSuggestions"></datalist>
-                            </div>
-
-                            <div class="field">
-                                <label for="cardFormName">Form / Subtitle</label>
-
-                                <input
-                                    type="text"
-                                    id="cardFormName"
-                                    maxlength="80"
-                                    placeholder="Optional"
-                                >
-                            </div>
-
-                        </div>
-
-                        <div class="form-row">
-
-                            <div class="field">
-                                <label for="cardRarity">Rarity *</label>
-                                <select id="cardRarity"></select>
-                            </div>
-
-                            <div class="field">
-                                <label for="cardFinish">Card finish *</label>
-                                <select id="cardFinish"></select>
-                            </div>
-
-                        </div>
-
-                        <div class="field">
-
-                            <label for="cardDescription">Description</label>
-
-                            <textarea
-                                id="cardDescription"
-                                rows="3"
-                                maxlength="2000"
-                                placeholder="Optional character or card description..."
-                            ></textarea>
-
-                        </div>
-
-                        <div class="field">
-
-                            <label>Card artwork *</label>
-
-                            <label class="upload-zone" id="uploadZone">
-
-                                <input
-                                    type="file"
-                                    id="artworkInput"
-                                    accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
-                                    hidden
-                                >
-
-                                <span class="upload-icon">＋</span>
-
-                                <strong id="uploadLabel">
-                                    Upload artwork
-                                </strong>
-
-                                <small>
-                                    Click or drop an image here
-                                </small>
-
-                                <small>
-                                    PNG, JPG, WEBP, GIF, AVIF
-                                </small>
-
-                            </label>
-
-                            <button
-                                type="button"
-                                class="button secondary small"
-                                id="removeArtworkButton"
-                            >
-                                Remove artwork
+                                Roll Card
                             </button>
 
-                        </div>
-
-                        <div class="editor-divider"></div>
-
-                        <div class="panel-heading">
-                            <h3>Artwork positioning</h3>
-                        </div>
-
-                        <div class="field">
-
-                            <label for="artworkZoom">
-                                Zoom
-                                <span id="zoomValue">100%</span>
-                            </label>
-
-                            <input
-                                type="range"
-                                id="artworkZoom"
-                                min="100"
-                                max="300"
-                                value="100"
-                            >
-
-                        </div>
-
-                        <div class="field">
-
-                            <label for="artworkX">
-                                Horizontal position
-                                <span id="xValue">50%</span>
-                            </label>
-
-                            <input
-                                type="range"
-                                id="artworkX"
-                                min="0"
-                                max="100"
-                                value="50"
-                            >
-
-                        </div>
-
-                        <div class="field">
-
-                            <label for="artworkY">
-                                Vertical position
-                                <span id="yValue">50%</span>
-                            </label>
-
-                            <input
-                                type="range"
-                                id="artworkY"
-                                min="0"
-                                max="100"
-                                value="50"
-                            >
-
-                        </div>
-
-                        <button
-                            type="button"
-                            class="button secondary small"
-                            id="resetPositionButton"
-                        >
-                            Reset positioning
-                        </button>
-
-                        <div class="editor-divider"></div>
-
-                        <label class="checkbox-field">
-
-                            <input type="checkbox" id="cardEnabled" checked>
-
-                            <div>
-                                <strong>Available in rolling pool</strong>
-                                <small>
-                                    Disabled cards remain in the archive.
-                                </small>
+                            <div class="roll-hint">
+                                Every roll is independent.
                             </div>
 
-                        </label>
+                        </div>
+
+                    </div>
+
+                    <div class="roll-side">
+
+                        <div class="panel recent-panel">
+
+                            <div class="panel-header">
+                                <div>
+                                    <div class="eyebrow">HISTORY</div>
+                                    <h2>Recent Rolls</h2>
+                                </div>
+                            </div>
+
+                            <div class="scroll-area" id="recentRolls"></div>
+
+                        </div>
+
+                        <div class="panel distribution-panel">
+
+                            <div class="panel-header">
+                                <div>
+                                    <div class="eyebrow">PROBABILITY</div>
+                                    <h2>Rarity Distribution</h2>
+                                </div>
+                            </div>
+
+                            <div class="scroll-area distribution-list"
+                                 id="rarityDistribution"></div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- COLLECTION -->
+
+            <section class="page" id="page-collection">
+
+                <div class="panel library-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <div class="eyebrow">YOUR DISCOVERIES</div>
+                            <h2>Collection</h2>
+                        </div>
+                        <span class="small-label" id="collectionCount"></span>
+                    </div>
+
+                    <div class="filter-bar" id="collectionFilters"></div>
+
+                    <div class="scroll-area library-scroll">
+                        <div class="card-grid" id="collectionGrid"></div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- INDEX -->
+
+            <section class="page" id="page-index">
+
+                <div class="panel library-panel">
+
+                    <div class="panel-header">
+                        <div>
+                            <div class="eyebrow">COMPLETE CATALOGUE</div>
+                            <h2>Card Index</h2>
+                        </div>
+                        <span class="small-label" id="indexCount"></span>
+                    </div>
+
+                    <div class="filter-bar" id="indexFilters"></div>
+
+                    <div class="scroll-area library-scroll">
+                        <div class="card-grid" id="indexGrid"></div>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- CARD STUDIO -->
+
+            <section class="page" id="page-studio">
+
+                <div class="studio-layout">
+
+                    <div class="panel editor-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <div class="eyebrow">CREATION</div>
+                                <h2 id="editorHeading">New Card</h2>
+                            </div>
+
+                            <button class="button small" id="newCardButton">
+                                + New
+                            </button>
+                        </div>
+
+                        <div class="scroll-area editor-scroll">
+
+                            <form id="cardForm" autocomplete="off">
+
+                                <div class="form-section-title">
+                                    Character Information
+                                </div>
+
+                                <label class="field">
+                                    <span>Character Name *</span>
+                                    <input id="cardName"
+                                           maxlength="100"
+                                           placeholder="Satoru Gojo"
+                                           required>
+                                </label>
+
+                                <label class="field">
+                                    <span>Character Title / Nickname</span>
+                                    <input id="cardTitle"
+                                           maxlength="100"
+                                           placeholder="The Strongest Sorcerer">
+                                </label>
+
+                                <label class="field">
+                                    <span>Anime / Series</span>
+                                    <input id="cardSeries"
+                                           maxlength="100"
+                                           placeholder="Jujutsu Kaisen">
+                                </label>
+
+                                <label class="field">
+                                    <span>Form / Version</span>
+                                    <input id="cardFormName"
+                                           maxlength="100"
+                                           placeholder="Awakened">
+                                </label>
+
+                                <div class="form-section-title">
+                                    Classification
+                                </div>
+
+                                <div class="field-row">
+
+                                    <label class="field">
+                                        <span>Rarity</span>
+                                        <select id="cardRarity"></select>
+                                    </label>
+
+                                    <label class="field">
+                                        <span>Finish</span>
+                                        <select id="cardFinish"></select>
+                                    </label>
+
+                                </div>
+
+                                <div class="probability-preview"
+                                     id="editorProbability"></div>
+
+                                <div class="form-section-title">
+                                    Artwork
+                                </div>
+
+                                <label class="upload-zone" for="artworkInput">
+
+                                    <span class="upload-icon">▧</span>
+
+                                    <strong id="artworkLabel">
+                                        Choose artwork
+                                    </strong>
+
+                                    <small>PNG, JPG, WEBP, GIF or AVIF</small>
+
+                                    <input type="file"
+                                           id="artworkInput"
+                                           accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                                           hidden>
+
+                                </label>
+
+                                <button type="button"
+                                        class="button small"
+                                        id="removeArtworkButton">
+                                    Remove artwork
+                                </button>
+
+                                <label class="field range-field">
+
+                                    <span>
+                                        Zoom
+                                        <output id="zoomValue">100%</output>
+                                    </span>
+
+                                    <input type="range"
+                                           id="artworkZoom"
+                                           min="100"
+                                           max="300"
+                                           value="100">
+
+                                </label>
+
+                                <label class="field range-field">
+
+                                    <span>
+                                        Horizontal position
+                                        <output id="xValue">50%</output>
+                                    </span>
+
+                                    <input type="range"
+                                           id="artworkX"
+                                           min="0"
+                                           max="100"
+                                           value="50">
+
+                                </label>
+
+                                <label class="field range-field">
+
+                                    <span>
+                                        Vertical position
+                                        <output id="yValue">50%</output>
+                                    </span>
+
+                                    <input type="range"
+                                           id="artworkY"
+                                           min="0"
+                                           max="100"
+                                           value="50">
+
+                                </label>
+
+                                <div class="form-section-title">
+                                    Additional Details
+                                </div>
+
+                                <label class="field">
+                                    <span>Description / Lore</span>
+                                    <textarea id="cardDescription"
+                                              rows="4"
+                                              maxlength="2000"
+                                              placeholder="Optional character information..."></textarea>
+                                </label>
+
+                                <label class="checkbox-field">
+                                    <input type="checkbox"
+                                           id="cardEnabled"
+                                           checked>
+                                    Available in rolling pool
+                                </label>
+
+                                <div class="form-section-title">
+                                    Animation Effects
+                                </div>
+
+                                <label class="field">
+                                    <span>Effect</span>
+                                    <select id="cardEffect">
+                                        <option value="none">None</option>
+                                    </select>
+                                </label>
+
+                                <div id="effectSettings"></div>
+
+                                <p class="field-note" id="effectNote">
+                                    Additional effects will become available
+                                    when the effects module is installed.
+                                </p>
+
+                            </form>
+
+                        </div>
 
                         <div class="editor-actions">
 
-                            <button
-                                type="submit"
-                                class="button primary"
-                                id="saveCardButton"
-                            >
-                                Create card
+                            <button class="button primary"
+                                    type="submit"
+                                    form="cardForm">
+                                Save Card
                             </button>
 
-                            <button
-                                type="button"
-                                class="button secondary"
-                                id="generateVariantsButton"
-                            >
-                                Generate all six finishes
+                            <button class="button"
+                                    id="generateVariantsButton">
+                                Create All 6 Finishes
                             </button>
 
-                            <button
-                                type="button"
-                                class="button danger"
-                                id="deleteCardButton"
-                                hidden
-                            >
-                                Delete card
+                            <button class="button danger"
+                                    id="deleteCardButton"
+                                    hidden>
+                                Delete
                             </button>
 
                         </div>
 
-                    </form>
+                    </div>
 
-                </div>
-
-
-                <!-- LIVE PREVIEW -->
-
-                <div class="studio-preview-column">
+                    <!-- LIVE PREVIEW -->
 
                     <div class="panel preview-panel">
 
-                        <div class="panel-heading">
-                            <h3>Live preview</h3>
-                        </div>
-
-                        <div class="preview-stage" id="studioPreview"></div>
-
-                        <div class="preview-odds">
-
-                            <span>Combined base probability</span>
-
-                            <strong id="previewOdds">1 in 3</strong>
-
-                            <small id="previewPercentage">36%</small>
-
-                        </div>
-
-                        <div class="preview-meta">
-
+                        <div class="panel-header">
                             <div>
-                                <span>Rarity probability</span>
-                                <strong id="previewRarityChance">45%</strong>
+                                <div class="eyebrow">VISUAL DESIGN</div>
+                                <h2>Live Preview</h2>
+                            </div>
+                        </div>
+
+                        <div class="preview-stage">
+                            <div class="stage-decoration"></div>
+                            <div id="studioPreview"
+                                 class="studio-preview"></div>
+                        </div>
+
+                        <div class="preview-information"
+                             id="previewInformation"></div>
+
+                    </div>
+
+                    <!-- BLUEPRINTS -->
+
+                    <div class="panel blueprint-panel">
+
+                        <div class="panel-header">
+                            <div>
+                                <div class="eyebrow">CATALOGUE</div>
+                                <h2>Saved Cards</h2>
+                            </div>
+                            <span class="small-label" id="blueprintCount">0</span>
+                        </div>
+
+                        <div class="blueprint-search">
+                            <input id="blueprintSearch"
+                                   placeholder="Search cards...">
+                        </div>
+
+                        <div class="scroll-area blueprint-list"
+                             id="blueprintList"></div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- SETTINGS -->
+
+            <section class="page" id="page-settings">
+
+                <div class="settings-scroll scroll-area">
+
+                    <div class="settings-grid">
+
+                        <div class="panel settings-panel">
+
+                            <div class="panel-header">
+                                <h2>Appearance</h2>
                             </div>
 
-                            <div>
-                                <span>Finish probability</span>
-                                <strong id="previewFinishChance">80%</strong>
+                            <div class="settings-content">
+
+                                <label class="setting-row">
+                                    <div>
+                                        <strong>Card animations</strong>
+                                        <small>Enable future card effects.</small>
+                                    </div>
+                                    <input type="checkbox"
+                                           id="settingAnimations">
+                                </label>
+
+                                <label class="setting-row">
+                                    <div>
+                                        <strong>Roll reveal</strong>
+                                        <small>Use a brief card reveal transition.</small>
+                                    </div>
+                                    <input type="checkbox"
+                                           id="settingReveal">
+                                </label>
+
+                                <label class="setting-row">
+                                    <div>
+                                        <strong>Hide undiscovered cards</strong>
+                                        <small>Conceal artwork and identity in the index.</small>
+                                    </div>
+                                    <input type="checkbox"
+                                           id="settingHide">
+                                </label>
+
+                                <label class="setting-row">
+                                    <div>
+                                        <strong>Collection card size</strong>
+                                    </div>
+
+                                    <select id="settingCardSize">
+                                        <option value="small">Small</option>
+                                        <option value="medium">Medium</option>
+                                        <option value="large">Large</option>
+                                    </select>
+                                </label>
+
+                            </div>
+
+                        </div>
+
+                        <div class="panel settings-panel">
+
+                            <div class="panel-header">
+                                <h2>Local Storage</h2>
+                            </div>
+
+                            <div class="settings-content">
+
+                                <div id="storageInformation"
+                                     class="storage-information"></div>
+
+                                <button class="button"
+                                        id="exportButton">
+                                    Export Archive
+                                </button>
+
+                                <button class="button"
+                                        id="importButton">
+                                    Import Archive
+                                </button>
+
+                                <input type="file"
+                                       id="importInput"
+                                       accept=".json,application/json"
+                                       hidden>
+
+                                <p class="field-note">
+                                    Backups include artwork, cards,
+                                    collection progress and settings.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="panel settings-panel">
+
+                            <div class="panel-header">
+                                <h2>Rarity Chances</h2>
+                            </div>
+
+                            <div class="settings-content"
+                                 id="rarityReference"></div>
+
+                        </div>
+
+                        <div class="panel settings-panel">
+
+                            <div class="panel-header">
+                                <h2>Finish Chances</h2>
+                            </div>
+
+                            <div class="settings-content"
+                                 id="finishReference"></div>
+
+                        </div>
+
+                        <div class="panel settings-panel">
+
+                            <div class="panel-header">
+                                <h2>Reset Archive</h2>
+                            </div>
+
+                            <div class="settings-content">
+
+                                <button class="button danger"
+                                        id="resetProgressButton">
+                                    Reset Collection Progress
+                                </button>
+
+                                <p class="field-note">
+                                    Removes owned cards and roll history,
+                                    but preserves created cards.
+                                </p>
+
+                                <button class="button danger"
+                                        id="resetArchiveButton">
+                                    Delete Entire Archive
+                                </button>
+
+                                <p class="field-note">
+                                    Permanently removes cards, artwork
+                                    and collection progress.
+                                </p>
+
                             </div>
 
                         </div>
 
                     </div>
 
-                    <div class="panel">
-
-                        <h3>Finish information</h3>
-
-                        <p class="muted" id="finishDescription"></p>
-
-                    </div>
-
                 </div>
 
-            </div>
+            </section>
 
-
-            <!-- BLUEPRINT MANAGEMENT -->
-
-            <div class="panel blueprint-panel">
-
-                <div class="panel-heading">
-
-                    <div>
-                        <h3>Existing blueprints</h3>
-                        <p class="muted" id="blueprintCount">0 cards</p>
-                    </div>
-
-                </div>
-
-                <div class="filter-bar" id="studioFilters"></div>
-
-                <div class="blueprint-list" id="blueprintList"></div>
-
-            </div>
-
-        </section>
-
-
-        <!-- SETTINGS -->
-
-        <section class="page" id="page-settings">
-
-            <div class="settings-grid">
-
-                <div class="panel">
-
-                    <h3>Appearance and rolling</h3>
-
-                    <label class="checkbox-field">
-
-                        <input type="checkbox" id="settingAnimations" checked>
-
-                        <div>
-                            <strong>Card animations</strong>
-                            <small>Enable animated finish effects.</small>
-                        </div>
-
-                    </label>
-
-                    <label class="checkbox-field">
-
-                        <input type="checkbox" id="settingReveal" checked>
-
-                        <div>
-                            <strong>Roll reveal animation</strong>
-                            <small>Animate newly rolled cards.</small>
-                        </div>
-
-                    </label>
-
-                    <label class="checkbox-field">
-
-                        <input type="checkbox" id="settingHideUndiscovered" checked>
-
-                        <div>
-                            <strong>Hide undiscovered artwork</strong>
-                            <small>Display silhouettes in the Index.</small>
-                        </div>
-
-                    </label>
-
-                    <div class="field">
-
-                        <label for="settingCardSize">Collection card size</label>
-
-                        <select id="settingCardSize">
-                            <option value="small">Small</option>
-                            <option value="medium">Medium</option>
-                            <option value="large">Large</option>
-                        </select>
-
-                    </div>
-
-                </div>
-
-
-                <div class="panel">
-
-                    <h3>Archive backup</h3>
-
-                    <p class="muted">
-                        Export your complete archive, including artwork,
-                        blueprints and collection progress.
-                    </p>
-
-                    <div class="settings-actions">
-
-                        <button class="button primary" id="exportButton">
-                            Export archive
-                        </button>
-
-                        <button class="button secondary" id="importButton">
-                            Import archive
-                        </button>
-
-                        <input
-                            type="file"
-                            id="importInput"
-                            accept=".json,application/json"
-                            hidden
-                        >
-
-                    </div>
-
-                    <div class="editor-divider"></div>
-
-                    <div id="storageInformation" class="muted">
-                        Storage information unavailable.
-                    </div>
-
-                </div>
-
-
-                <div class="panel">
-
-                    <h3>Probability reference</h3>
-
-                    <div id="rarityReference"></div>
-
-                    <div class="editor-divider"></div>
-
-                    <div id="finishReference"></div>
-
-                </div>
-
-
-                <div class="panel danger-panel">
-
-                    <h3>Archive management</h3>
-
-                    <p class="muted">
-                        Reset collection progress while keeping your
-                        created card blueprints, or erase the entire archive.
-                    </p>
-
-                    <div class="settings-actions">
-
-                        <button class="button danger" id="resetProgressButton">
-                            Reset collection progress
-                        </button>
-
-                        <button class="button danger" id="resetArchiveButton">
-                            Erase entire archive
-                        </button>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </section>
+        </div>
 
     </main>
 
 </div>
 
+<!-- CARD DETAILS -->
 
-<!-- CARD DETAIL MODAL -->
+<dialog id="cardDialog" class="card-dialog">
 
-<dialog id="cardModal" class="card-modal">
+    <div class="dialog-header">
+        <span class="eyebrow">CARD INFORMATION</span>
+        <button class="icon-button" id="closeDialogButton">×</button>
+    </div>
 
-    <button class="modal-close" id="closeCardModal">×</button>
-
-    <div id="cardModalContent"></div>
+    <div class="dialog-content" id="dialogContent"></div>
 
 </dialog>
-
 
 <!-- NOTIFICATIONS -->
 
