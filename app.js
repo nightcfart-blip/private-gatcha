@@ -1,269 +1,79 @@
-"use strict";
 
 (() => {
 
-    const {
+    "use strict";
 
+    // =====================================================
+    // DATA / STATE
+    // =====================================================
+
+    const DATA = window.ARCHIVE_DATA;
+
+    const {
         CONFIG,
         RARITIES,
         FINISHES,
+        DEFAULT_CARD,
+        DEFAULT_EFFECT,
         DEFAULT_SETTINGS,
         DEFAULT_STATS,
-        DEFAULT_CARD,
         SORT_OPTIONS
-
-    } = window.ARCHIVE_DATA;
-
-
-    /* =====================================================
-       UTILITIES
-    ===================================================== */
+    } = DATA;
 
     const $ = id => document.getElementById(id);
 
-    const $$ = selector =>
-        Array.from(document.querySelectorAll(selector));
-
-    const clone = value => structuredClone(value);
-
-    const now = () => new Date().toISOString();
-
-    const wait = ms =>
-        new Promise(resolve => setTimeout(resolve, ms));
-
-
-    function uid() {
-
-        if (globalThis.crypto?.randomUUID) {
-            return crypto.randomUUID();
-        }
-
-        return Date.now().toString(36) + "-" +
-            Math.random().toString(36).slice(2) + "-" +
-            Math.random().toString(36).slice(2);
-
-    }
-
-
-    function escapeHTML(value = "") {
-
-        return String(value).replace(/[&<>"']/g, character => ({
-
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-
-        })[character]);
-
-    }
-
-
-    function number(value) {
-
-        return Number(value || 0).toLocaleString();
-
-    }
-
-
-    function percentage(value) {
-
-        if (!Number.isFinite(value) || value <= 0) {
-            return "0%";
-        }
-
-        return Number(value.toPrecision(6)) + "%";
-
-    }
-
-
-    function odds(value) {
-
-        if (!Number.isFinite(value) || value <= 0) {
-            return "Unavailable";
-        }
-
-        const result = 100 / value;
-
-        return "1 in " + result.toLocaleString(undefined, {
-
-            maximumFractionDigits: result < 100 ? 2 : 0
-
-        });
-
-    }
-
-
-    function dateLabel(value) {
-
-        if (!value) return "—";
-
-        const date = new Date(value);
-
-        return Number.isNaN(date.getTime())
-            ? "—"
-            : date.toLocaleString();
-
-    }
-
-
-    function clamp(value, minimum, maximum, fallback) {
-
-        const numeric = Number(value);
-
-        return Number.isFinite(numeric)
-            ? Math.min(maximum, Math.max(minimum, numeric))
-            : fallback;
-
-    }
-
-
-    function getRarity(id) {
-
-        return RARITIES.find(item => item.id === id)
-            || RARITIES[0];
-
-    }
-
-
-    function getFinish(id) {
-
-        return FINISHES.find(item => item.id === id)
-            || FINISHES[0];
-
-    }
-
-
-    function baseChance(card) {
-
-        return getRarity(card.rarity).chance *
-            getFinish(card.finish).chance / 100;
-
-    }
-
-
-    function secureRandom() {
-
-        if (globalThis.crypto?.getRandomValues) {
-
-            const values = new Uint32Array(1);
-
-            crypto.getRandomValues(values);
-
-            return values[0] / 4294967296;
-
-        }
-
-        return Math.random();
-
-    }
-
-
-    function weightedChoice(items, weightFunction) {
-
-        if (!items.length) return null;
-
-        const total = items.reduce(
-
-            (sum, item) => sum + weightFunction(item),
-
-            0
-
-        );
-
-        if (total <= 0) return null;
-
-        let target = secureRandom() * total;
-
-        for (const item of items) {
-
-            target -= weightFunction(item);
-
-            if (target < 0) return item;
-
-        }
-
-        return items[items.length - 1];
-
-    }
-
-
-    /* =====================================================
-       APPLICATION STATE
-    ===================================================== */
+    const clone = value => JSON.parse(JSON.stringify(value));
 
     const state = {
 
         db: null,
 
         cards: [],
-
         collection: new Map(),
 
         artwork: new Map(),
-
         artworkURLs: new Map(),
 
         stats: clone(DEFAULT_STATS),
-
         settings: clone(DEFAULT_SETTINGS),
 
         page: "roll",
 
-        rolling: false,
-
         busy: false,
+        rolling: false,
 
         lastRoll: null,
 
         editor: {
 
             id: null,
-
             familyId: null,
 
             artworkId: null,
 
             pendingArtwork: null,
+            pendingURL: null,
 
-            pendingURL: null
+            effect: clone(DEFAULT_EFFECT)
 
         },
 
         filters: {
 
             collection: {
-
                 search: "",
                 rarity: "all",
                 finish: "all",
                 series: "all",
-                status: "all",
-                sort: "acquired-desc"
-
+                sort: "newest"
             },
 
             index: {
-
                 search: "",
                 rarity: "all",
                 finish: "all",
                 series: "all",
-                status: "all",
                 sort: "rarity-desc"
-
-            },
-
-            studio: {
-
-                search: "",
-                rarity: "all",
-                finish: "all",
-                series: "all",
-                status: "all",
-                sort: "created-desc"
-
             }
 
         }
@@ -271,32 +81,338 @@
     };
 
 
-    /* =====================================================
-       INDEXEDDB
-    ===================================================== */
+    // =====================================================
+    // GENERAL UTILITIES
+    // =====================================================
+
+    function uid() {
+
+        if (crypto.randomUUID) {
+            return crypto.randomUUID();
+        }
+
+        return Array.from(
+            crypto.getRandomValues(new Uint8Array(16)),
+            n => n.toString(16).padStart(2, "0")
+        ).join("");
+
+    }
+
+    function escapeHTML(value = "") {
+
+        return String(value ?? "").replace(
+            /[&<>"']/g,
+            char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[char]
+        );
+
+    }
+
+    function clamp(value, min, max, fallback) {
+
+        const number = Number(value);
+
+        if (!Number.isFinite(number)) {
+            return fallback;
+        }
+
+        return Math.min(max, Math.max(min, number));
+
+    }
+
+    function rarityOf(id) {
+
+        return RARITIES.find(r => r.id === id)
+            || RARITIES[0];
+
+    }
+
+    function finishOf(id) {
+
+        return FINISHES.find(f => f.id === id)
+            || FINISHES[0];
+
+    }
+
+    function formatNumber(number) {
+
+        return Number(number || 0).toLocaleString();
+
+    }
+
+    function formatChance(number) {
+
+        if (!Number.isFinite(number) || number <= 0) {
+            return "0%";
+        }
+
+        return Number(number.toPrecision(6)) + "%";
+
+    }
+
+    function formatOdds(chance) {
+
+        if (!chance || chance <= 0) {
+            return "Unavailable";
+        }
+
+        return "1 in " + formatNumber(
+            Math.max(1, Math.round(100 / chance))
+        );
+
+    }
+
+    function formatDate(value) {
+
+        if (!value) return "—";
+
+        const date = new Date(value);
+
+        return Number.isNaN(date.getTime())
+            ? "—"
+            : date.toLocaleDateString();
+
+    }
+
+    function formatBytes(bytes) {
+
+        if (!bytes) return "0 KB";
+
+        if (bytes < 1024 * 1024) {
+            return (bytes / 1024).toFixed(1) + " KB";
+        }
+
+        return (bytes / 1024 / 1024).toFixed(2) + " MB";
+
+    }
+
+    function random() {
+
+        const value = new Uint32Array(1);
+
+        crypto.getRandomValues(value);
+
+        return value[0] / 4294967296;
+
+    }
+
+    function wait(ms) {
+
+        return new Promise(resolve => setTimeout(resolve, ms));
+
+    }
+
+    function emptyState(title, description) {
+
+        return `
+            <div class="empty-state">
+                <strong>${escapeHTML(title)}</strong>
+                <span>${escapeHTML(description)}</span>
+            </div>
+        `;
+
+    }
+
+    function toast(message, type = "success") {
+
+        const element = document.createElement("div");
+
+        element.className = `toast ${type}`;
+        element.textContent = message;
+
+        $("toastContainer").append(element);
+
+        setTimeout(() => element.remove(), 4000);
+
+    }
+
+    function reportError(error) {
+
+        console.error(error);
+
+        toast(
+            error?.message || "An unexpected error occurred.",
+            "error"
+        );
+
+    }
+
+    async function runExclusive(task) {
+
+        if (state.busy || state.rolling) return;
+
+        state.busy = true;
+        updateActionState();
+
+        try {
+
+            await task();
+
+        } catch (error) {
+
+            reportError(error);
+
+        } finally {
+
+            state.busy = false;
+            updateActionState();
+
+        }
+
+    }
+
+    function updateActionState() {
+
+        const locked = state.busy || state.rolling;
+
+        document.querySelectorAll(
+            "#cardForm input, #cardForm select, #cardForm textarea"
+        ).forEach(element => {
+
+            element.disabled = locked;
+
+        });
+
+        document.querySelectorAll(
+            ".editor-actions button, " +
+            "#newCardButton, #removeArtworkButton, " +
+            "#exportButton, #importButton, " +
+            "#resetProgressButton, #resetArchiveButton"
+        ).forEach(element => {
+
+            element.disabled = locked;
+
+        });
+
+        $("rollButton").disabled =
+            locked || buildPool().groups.length === 0;
+
+    }
+
+
+    // =====================================================
+    // DATA NORMALIZATION / BACKWARD COMPATIBILITY
+    // =====================================================
+
+    function normalizeEffect(effect) {
+
+        const source =
+            effect && typeof effect === "object"
+                ? effect
+                : {};
+
+        return {
+
+            id:
+                typeof source.id === "string"
+                    ? source.id
+                    : "none",
+
+            settings: {
+
+                ...clone(DEFAULT_EFFECT.settings),
+
+                ...(
+                    source.settings &&
+                    typeof source.settings === "object"
+                        ? source.settings
+                        : {}
+                )
+
+            }
+
+        };
+
+    }
+
+    function normalizeCard(card) {
+
+        const position = card.artworkPosition || {};
+
+        return {
+
+            ...clone(DEFAULT_CARD),
+            ...card,
+
+            id: String(card.id || uid()),
+
+            familyId: String(
+                card.familyId || card.id || uid()
+            ),
+
+            name: String(card.name || ""),
+            title: String(card.title || ""),
+            series: String(card.series || ""),
+            form: String(card.form || ""),
+            description: String(card.description || ""),
+
+            rarity: rarityOf(card.rarity).id,
+            finish: finishOf(card.finish).id,
+
+            artworkPosition: {
+
+                zoom: clamp(position.zoom, 100, 300, 100),
+                x: clamp(position.x, 0, 100, 50),
+                y: clamp(position.y, 0, 100, 50)
+
+            },
+
+            effect: normalizeEffect(card.effect),
+
+            enabled: card.enabled !== false
+
+        };
+
+    }
+
+    function normalizeSettings(settings) {
+
+        const result = {
+
+            ...clone(DEFAULT_SETTINGS),
+            ...settings
+
+        };
+
+        result.animations = result.animations !== false;
+        result.revealAnimation = result.revealAnimation !== false;
+        result.hideUndiscovered = result.hideUndiscovered !== false;
+
+        if (!["small", "medium", "large"].includes(result.cardSize)) {
+            result.cardSize = "medium";
+        }
+
+        return result;
+
+    }
+
+
+    // =====================================================
+    // INDEXEDDB
+    // =====================================================
 
     function openDatabase() {
 
         return new Promise((resolve, reject) => {
 
             const request = indexedDB.open(
-
-                CONFIG.databaseName,
-
-                CONFIG.databaseVersion
-
+                CONFIG.DB_NAME,
+                CONFIG.DB_VERSION
             );
 
-            request.onupgradeneeded = event => {
+            request.onupgradeneeded = () => {
 
-                const db = event.target.result;
+                const db = request.result;
 
                 if (!db.objectStoreNames.contains("cards")) {
 
                     db.createObjectStore("cards", {
-
                         keyPath: "id"
-
                     });
 
                 }
@@ -304,9 +420,7 @@
                 if (!db.objectStoreNames.contains("artwork")) {
 
                     db.createObjectStore("artwork", {
-
                         keyPath: "id"
-
                     });
 
                 }
@@ -314,9 +428,7 @@
                 if (!db.objectStoreNames.contains("collection")) {
 
                     db.createObjectStore("collection", {
-
                         keyPath: "cardId"
-
                     });
 
                 }
@@ -324,9 +436,7 @@
                 if (!db.objectStoreNames.contains("meta")) {
 
                     db.createObjectStore("meta", {
-
                         keyPath: "key"
-
                     });
 
                 }
@@ -338,73 +448,65 @@
             request.onerror = () => reject(request.error);
 
             request.onblocked = () => reject(
-
-                new Error("Database is blocked by another tab.")
-
+                new Error("Close other Anime Archive tabs and reload.")
             );
 
         });
 
     }
-
 
     function dbReadAll(storeName) {
 
         return new Promise((resolve, reject) => {
 
             const transaction = state.db.transaction(
-
                 storeName,
-
                 "readonly"
-
             );
 
             const request = transaction
-
                 .objectStore(storeName)
-
                 .getAll();
 
             request.onsuccess = () => resolve(request.result);
-
             request.onerror = () => reject(request.error);
 
         });
 
     }
 
-
-    function dbWrite(storeNames, operation) {
+    function dbWrite(storeNames, callback) {
 
         return new Promise((resolve, reject) => {
 
             const transaction = state.db.transaction(
-
                 storeNames,
-
                 "readwrite"
-
             );
+
+            const stores = {};
+
+            for (const name of storeNames) {
+                stores[name] = transaction.objectStore(name);
+            }
 
             transaction.oncomplete = () => resolve();
 
-            transaction.onerror = () => reject(transaction.error);
+            transaction.onerror = () => reject(
+                transaction.error || new Error("Database write failed.")
+            );
 
             transaction.onabort = () => reject(
-
-                transaction.error || new Error("Transaction aborted.")
-
+                transaction.error || new Error("Database transaction aborted.")
             );
 
             try {
 
-                operation(transaction);
+                callback(stores);
 
             } catch (error) {
 
                 transaction.abort();
-
                 reject(error);
 
             }
@@ -413,82 +515,71 @@
 
     }
 
-
     async function loadDatabase() {
 
         const [cards, artwork, collection, meta] =
-
             await Promise.all([
 
                 dbReadAll("cards"),
-
                 dbReadAll("artwork"),
-
                 dbReadAll("collection"),
-
                 dbReadAll("meta")
 
             ]);
 
-        state.cards = cards;
+        state.cards = cards.map(normalizeCard);
 
         state.artwork = new Map(
-
             artwork.map(item => [item.id, item])
-
         );
 
         state.collection = new Map(
-
             collection.map(item => [item.cardId, item])
-
         );
 
-        const statsRecord = meta.find(item => item.key === "stats");
+        const statsRecord = meta.find(
+            item => item.key === "stats"
+        );
 
         state.stats = {
 
             ...clone(DEFAULT_STATS),
-
             ...(statsRecord?.value || {})
 
         };
 
+        if (!Array.isArray(state.stats.history)) {
+            state.stats.history = [];
+        }
+
+        state.stats.totalRolls = Math.max(
+            0,
+            Number(state.stats.totalRolls) || 0
+        );
+
         if (!state.stats.createdAt) {
-
-            state.stats.createdAt = now();
-
+            state.stats.createdAt = new Date().toISOString();
         }
 
         refreshArtworkURLs();
 
     }
 
-
     function refreshArtworkURLs() {
 
-        for (const [id, url] of state.artworkURLs) {
-
-            if (!state.artwork.has(id)) {
-
-                URL.revokeObjectURL(url);
-
-                state.artworkURLs.delete(id);
-
-            }
-
+        for (const url of state.artworkURLs.values()) {
+            URL.revokeObjectURL(url);
         }
 
-        for (const [id, item] of state.artwork) {
+        state.artworkURLs.clear();
 
-            if (!state.artworkURLs.has(id) && item.blob) {
+        for (const item of state.artwork.values()) {
+
+            if (item.blob instanceof Blob) {
 
                 state.artworkURLs.set(
-
-                    id,
-
+                    item.id,
                     URL.createObjectURL(item.blob)
-
                 );
 
             }
@@ -497,74 +588,54 @@
 
     }
 
-
     async function cleanUnusedArtwork() {
 
         const used = new Set(
-
-            state.cards.map(card => card.artworkId)
-
+            state.cards
+                .map(card => card.artworkId)
+                .filter(Boolean)
         );
 
-        const unused = [...state.artwork.keys()].filter(
-
-            id => !used.has(id)
-
-        );
+        const unused = [...state.artwork.keys()]
+            .filter(id => !used.has(id));
 
         if (!unused.length) return;
 
-        await dbWrite(["artwork"], transaction => {
+        await dbWrite(["artwork"], stores => {
 
-            const store = transaction.objectStore("artwork");
-
-            unused.forEach(id => store.delete(id));
+            for (const id of unused) {
+                stores.artwork.delete(id);
+            }
 
         });
 
-        unused.forEach(id => state.artwork.delete(id));
+        for (const id of unused) {
 
-        refreshArtworkURLs();
+            const url = state.artworkURLs.get(id);
 
-    }
+            if (url) URL.revokeObjectURL(url);
 
+            state.artworkURLs.delete(id);
+            state.artwork.delete(id);
 
-    /* =====================================================
-       SETTINGS
-    ===================================================== */
-
-    function normalizeSettings(settings = {}) {
-
-        return {
-
-            animations: settings.animations !== false,
-
-            revealAnimation: settings.revealAnimation !== false,
-
-            hideUndiscovered: settings.hideUndiscovered !== false,
-
-            cardSize: ["small", "medium", "large"].includes(
-
-                settings.cardSize
-
-            ) ? settings.cardSize : "medium"
-
-        };
+        }
 
     }
 
+
+    // =====================================================
+    // SETTINGS
+    // =====================================================
 
     function loadSettings() {
 
         try {
 
-            const saved = JSON.parse(
-
-                localStorage.getItem(CONFIG.settingsKey) || "{}"
-
+            const stored = JSON.parse(
+                localStorage.getItem(CONFIG.SETTINGS_KEY) || "{}"
             );
 
-            state.settings = normalizeSettings(saved);
+            state.settings = normalizeSettings(stored);
 
         } catch {
 
@@ -572,85 +643,80 @@
 
         }
 
-        applySettings();
-
     }
-
 
     function saveSettings() {
 
         try {
 
             localStorage.setItem(
-
-                CONFIG.settingsKey,
-
+                CONFIG.SETTINGS_KEY,
                 JSON.stringify(state.settings)
-
             );
 
-        } catch {
+        } catch (error) {
 
-            toast("Settings could not be saved.", "error");
+            reportError(error);
 
         }
 
-        applySettings();
-
-        renderCollection();
-
-        renderIndex();
-
     }
-
 
     function applySettings() {
 
-        document.body.classList.toggle(
+        document.body.dataset.cardSize =
+            state.settings.cardSize;
 
-            "animations-disabled",
+        document.body.dataset.animations =
+            String(state.settings.animations);
 
-            !state.settings.animations
+        $("settingAnimations").checked =
+            state.settings.animations;
 
-        );
+        $("settingReveal").checked =
+            state.settings.revealAnimation;
 
-        document.body.dataset.cardSize = state.settings.cardSize;
-
-        $("settingAnimations").checked = state.settings.animations;
-
-        $("settingReveal").checked = state.settings.revealAnimation;
-
-        $("settingHideUndiscovered").checked =
-
+        $("settingHide").checked =
             state.settings.hideUndiscovered;
 
-        $("settingCardSize").value = state.settings.cardSize;
+        $("settingCardSize").value =
+            state.settings.cardSize;
 
     }
 
 
-    /* =====================================================
-       PROBABILITY ENGINE
-    ===================================================== */
+    // =====================================================
+    // PROBABILITY ENGINE
+    // =====================================================
+
+    function baseChance(card) {
+
+        return (
+            rarityOf(card.rarity).chance *
+            finishOf(card.finish).chance
+        ) / 100;
+
+    }
 
     function buildPool(cards = state.cards) {
 
-        const groups = new Map();
+        const groupMap = new Map();
 
         for (const card of cards) {
 
             if (!card.enabled || !card.artworkId) continue;
 
+            if (!state.artworkURLs.has(card.artworkId)) continue;
+
             const key = `${card.rarity}:${card.finish}`;
 
-            if (!groups.has(key)) {
+            if (!groupMap.has(key)) {
 
-                groups.set(key, {
+                groupMap.set(key, {
 
                     key,
 
                     rarity: card.rarity,
-
                     finish: card.finish,
 
                     weight: baseChance(card),
@@ -661,37 +727,33 @@
 
             }
 
-            groups.get(key).cards.push(card);
+            groupMap.get(key).cards.push(card);
 
         }
 
-        const entries = [...groups.values()];
+        const groups = [...groupMap.values()];
 
-        const totalWeight = entries.reduce(
-
+        const totalWeight = groups.reduce(
             (sum, group) => sum + group.weight,
-
             0
-
         );
 
         const probabilities = new Map();
 
-        for (const group of entries) {
+        for (const group of groups) {
 
-            const groupProbability = totalWeight > 0
+            group.probability =
+                group.weight / totalWeight * 100;
 
-                ? group.weight / totalWeight * 100
-
-                : 0;
-
-            const individualProbability =
-
-                groupProbability / group.cards.length;
+            group.cardProbability =
+                group.probability / group.cards.length;
 
             for (const card of group.cards) {
 
-                probabilities.set(card.id, individualProbability);
+                probabilities.set(
+                    card.id,
+                    group.cardProbability
+                );
 
             }
 
@@ -699,125 +761,382 @@
 
         return {
 
-            groups: entries,
-
+            groups,
             totalWeight,
-
             probabilities,
 
-            count: entries.reduce(
-
+            cardCount: groups.reduce(
                 (sum, group) => sum + group.cards.length,
-
                 0
-
             )
 
         };
 
     }
 
+    function selectCard(pool) {
 
-    function effectiveChance(card, pool = buildPool()) {
+        if (!pool.groups.length) return null;
 
-        return pool.probabilities.get(card.id) || 0;
+        let target = random() * pool.totalWeight;
 
-    }
+        let selectedGroup =
+            pool.groups[pool.groups.length - 1];
 
+        for (const group of pool.groups) {
 
-    function selectCard() {
+            target -= group.weight;
 
-        const pool = buildPool();
+            if (target < 0) {
 
-        const group = weightedChoice(
-
-            pool.groups,
-
-            item => item.weight
-
-        );
-
-        if (!group) return null;
-
-        const index = Math.floor(
-
-            secureRandom() * group.cards.length
-
-        );
-
-        return {
-
-            card: group.cards[index],
-
-            probability: pool.probabilities.get(
-
-                group.cards[index].id
-
-            )
-
-        };
-
-    }
-
-
-    /* =====================================================
-       CARD RENDERER
-    ===================================================== */
-
-    function cardHTML(card, options = {}) {
-
-        const rarity = getRarity(card.rarity);
-
-        const finish = getFinish(card.finish);
-
-        const artwork = options.artworkURL ||
-
-            state.artworkURLs.get(card.artworkId) || "";
-
-        const hidden = Boolean(options.hidden);
-
-        const position = card.artworkPosition || {
-
-            zoom: 100,
-
-            x: 50,
-
-            y: 50
-
-        };
-
-        const zoom = clamp(position.zoom, 100, 300, 100) / 100;
-
-        const x = clamp(position.x, 0, 100, 50);
-
-        const y = clamp(position.y, 0, 100, 50);
-
-        const particles = Array.from(
-
-            { length: 12 },
-
-            (_, index) => {
-
-                const left = (index * 37 + 11) % 100;
-
-                const top = (index * 23 + 17) % 100;
-
-                return `
-
-                    <i style="
-                        --particle-x:${left}%;
-                        --particle-y:${top}%;
-                        --particle-delay:${index * -0.37}s;
-                    "></i>
-
-                `;
+                selectedGroup = group;
+                break;
 
             }
 
-        ).join("");
+        }
+
+        const card = selectedGroup.cards[
+            Math.floor(random() * selectedGroup.cards.length)
+        ];
+
+        return {
+
+            card,
+            probability: selectedGroup.cardProbability
+
+        };
+
+    }
+
+
+    // =====================================================
+    // FUTURE EFFECTS MODULE BRIDGE
+    // =====================================================
+    //
+    // Expected future API:
+    //
+    // window.ARCHIVE_EFFECTS = {
+    //
+    //     getDefinitions() {
+    //         return [ ... ];
+    //     },
+    //
+    //     mount({
+    //         element,
+    //         frontLayer,
+    //         backLayer,
+    //         artwork,
+    //         card,
+    //         effect,
+    //         context
+    //     }) {
+    //
+    //         return function cleanup() {};
+    //
+    //     }
+    //
+    // };
+    //
+    // =====================================================
+
+    const effectInstances = new Map();
+
+    function effectDefinitions() {
+
+        const definitions = [...DATA.EFFECTS];
+
+        try {
+
+            const external =
+                window.ARCHIVE_EFFECTS?.getDefinitions?.();
+
+            if (Array.isArray(external)) {
+
+                for (const definition of external) {
+
+                    if (
+                        definition?.id &&
+                        !definitions.some(d => d.id === definition.id)
+                    ) {
+
+                        definitions.push(definition);
+
+                    }
+
+                }
+
+            }
+
+        } catch (error) {
+
+            console.error("Effect definitions:", error);
+
+        }
+
+        return definitions;
+
+    }
+
+    function unmountEffects(root) {
+
+        for (const [element, cleanup] of effectInstances) {
+
+            if (
+                root === element ||
+                root.contains(element) ||
+                !element.isConnected
+            ) {
+
+                try {
+
+                    if (typeof cleanup === "function") {
+                        cleanup();
+                    }
+
+                } catch (error) {
+
+                    console.error("Effect cleanup:", error);
+
+                }
+
+                effectInstances.delete(element);
+
+            }
+
+        }
+
+    }
+
+    function mountEffects(root, context = "collection", previewCard = null) {
+
+        if (!state.settings.animations) return;
+
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            return;
+        }
+
+        const engine = window.ARCHIVE_EFFECTS;
+
+        if (!engine || typeof engine.mount !== "function") return;
+
+        const elements = root.querySelectorAll(".anime-card");
+
+        for (const element of elements) {
+
+            if (element.classList.contains("undiscovered")) continue;
+
+            if (effectInstances.has(element)) continue;
+
+            const card = previewCard || state.cards.find(
+                item => item.id === element.dataset.cardId
+            );
+
+            if (!card || card.effect?.id === "none") continue;
+
+            try {
+
+                const cleanup = engine.mount({
+
+                    element,
+
+                    frontLayer: element.querySelector(
+                        ".card-effects-front"
+                    ),
+
+                    backLayer: element.querySelector(
+                        ".card-effects-back"
+                    ),
+
+                    artwork: element.querySelector(
+                        ".card-artwork"
+                    ),
+
+                    card: clone(card),
+                    effect: clone(card.effect),
+
+                    context
+
+                });
+
+                effectInstances.set(element, cleanup);
+
+            } catch (error) {
+
+                console.error("Card effect:", error);
+
+            }
+
+        }
+
+    }
+
+    function renderHTML(
+        root,
+        html,
+        context = "collection",
+        previewCard = null
+    ) {
+
+        unmountEffects(root);
+
+        root.innerHTML = html;
+
+        mountEffects(root, context, previewCard);
+
+    }
+
+
+    // =====================================================
+    // ORNAMENTAL CARD RENDERER
+    // =====================================================
+
+    function cornerSVG(detail = 1) {
+
+        const extra = detail >= 4
+            ? `
+                <path d="M13 35 Q26 29 29 13
+                         Q34 24 24 34 Q16 43 13 35Z"
+                      fill="currentColor"
+                      opacity=".4"/>
+
+                <circle cx="35" cy="9" r="2"
+                        fill="currentColor"/>
+
+                <circle cx="9" cy="35" r="2"
+                        fill="currentColor"/>
+            `
+            : "";
+
+        const elaborate = detail >= 6
+            ? `
+                <path d="M18 6 Q45 3 49 18
+                         Q42 11 32 16
+                         Q40 5 18 6Z"
+                      fill="currentColor"
+                      opacity=".7"/>
+
+                <path d="M6 18 Q3 45 18 49
+                         Q11 42 16 32
+                         Q5 40 6 18Z"
+                      fill="currentColor"
+                      opacity=".7"/>
+            `
+            : "";
 
         return `
+            <svg viewBox="0 0 100 100"
+                 aria-hidden="true">
 
+                <path d="M5 80 V5 H80"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"/>
+
+                <path d="M10 60 V10 H60"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1"
+                      opacity=".7"/>
+
+                <path d="M9 29
+                         Q29 29 29 9
+                         Q40 23 23 40
+                         Q9 40 9 29Z"
+                      fill="currentColor"
+                      opacity=".65"/>
+
+                <path d="M14 55
+                         Q15 32 35 35
+                         Q49 35 43 20
+                         Q55 32 45 43
+                         Q25 48 14 55Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"/>
+
+                <path d="M55 14
+                         Q32 15 35 35
+                         Q35 49 20 43
+                         Q32 55 43 45
+                         Q48 25 55 14Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"/>
+
+                <path d="M17 17 L24 10 L31 17 L24 24Z"
+                      fill="currentColor"/>
+
+                ${extra}
+                ${elaborate}
+
+            </svg>
+        `;
+
+    }
+
+    function cardHTML(rawCard, options = {}) {
+
+        const card = normalizeCard(rawCard);
+
+        const rarity = rarityOf(card.rarity);
+        const finish = finishOf(card.finish);
+
+        const hidden = Boolean(options.hidden);
+
+        const artworkURL = hidden
+            ? null
+            : options.artworkURL ??
+              state.artworkURLs.get(card.artworkId);
+
+        const name = hidden
+            ? "Undiscovered"
+            : card.name || "Character Name";
+
+        const title = hidden ? "" : card.title;
+        const series = hidden ? "" : card.series;
+        const form = hidden ? "" : card.form;
+
+        const position = card.artworkPosition;
+
+        const serial = hidden
+            ? "????????"
+            : card.id.slice(0, 8).toUpperCase();
+
+        const cornerDetail =
+            rarity.ornaments +
+            (finish.rank >= 4 ? 2 : 0);
+
+        const corner = cornerSVG(cornerDetail);
+
+        const artwork = artworkURL
+            ? `
+                <img
+                    src="${escapeHTML(artworkURL)}"
+                    alt=""
+                    draggable="false"
+                    style="
+                        object-position:
+                            ${position.x}% ${position.y}%;
+
+                        transform:
+                            scale(${position.zoom / 100});
+
+                        transform-origin:
+                            ${position.x}% ${position.y}%;
+                    "
+                >
+            `
+            : `
+                <div class="artwork-placeholder">
+                    <strong>${hidden ? "?" : "✧"}</strong>
+                    <span>
+                        ${hidden ? "Unknown card" : "Character artwork"}
+                    </span>
+                </div>
+            `;
+
+        return `
             <div
                 class="
                     anime-card
@@ -825,470 +1144,199 @@
                     rarity-${rarity.id}
                     ${hidden ? "undiscovered" : ""}
                 "
+
+                data-card-id="${escapeHTML(card.id)}"
+
+                data-effect-id="${
+                    hidden ? "none" : escapeHTML(card.effect.id)
+                }"
+
                 style="
-                    --rarity-color:${rarity.color};
-                    --rarity-glow:${rarity.glow};
-                    --finish-color:${finish.color};
+                    --rarity-color: ${rarity.color};
+                    --rarity-dark: ${rarity.dark};
+                    --rarity-light: ${rarity.light};
+                    --rarity-glow: ${rarity.glow};
+                    --finish-color: ${finish.color};
                 "
             >
 
-                <div class="card-inner">
+                <div class="card-effect-layer card-effects-back"></div>
+
+                <div class="card-body">
+
+                    <div class="card-frame-texture"></div>
+
+                    <div class="card-outer-line"></div>
 
                     <div class="card-artwork">
 
-                        ${artwork && !hidden ? `
+                        ${artwork}
 
-                            <img
-                                src="${escapeHTML(artwork)}"
-                                alt="${escapeHTML(card.name)}"
-                                draggable="false"
-                                style="
-                                    object-position:${x}% ${y}%;
-                                    transform:scale(${zoom});
-                                    transform-origin:${x}% ${y}%;
-                                "
-                            >
+                        <div class="card-vignette"></div>
 
-                        ` : `
+                        <div class="card-finish-surface"></div>
 
-                            <div class="artwork-placeholder">
-
-                                <span>${hidden ? "?" : "✦"}</span>
-
-                                <small>
-                                    ${hidden
-                                        ? "UNDISCOVERED"
-                                        : "YOUR ARTWORK"}
-                                </small>
-
-                            </div>
-
-                        `}
-
-                        <div class="artwork-vignette"></div>
-
-                        <div class="finish-overlay"></div>
-
-                        <div class="finish-shine"></div>
-
-                        <div class="card-particles">
-
-                            ${particles}
-
-                        </div>
-
-                        <div class="card-rarity">
-
-                            ${escapeHTML(rarity.name)}
-
-                        </div>
-
-                        ${card.series ? `
-
-                            <div class="card-series">
-
-                                ${escapeHTML(card.series)}
-
-                            </div>
-
-                        ` : ""}
+                        <div class="card-finish-pattern"></div>
 
                     </div>
 
-                    <div class="card-caption">
+                    <div class="card-inner-line"></div>
 
-                        <div class="card-character">
+                    <div class="card-corner corner-tl">${corner}</div>
+                    <div class="card-corner corner-tr">${corner}</div>
+                    <div class="card-corner corner-bl">${corner}</div>
+                    <div class="card-corner corner-br">${corner}</div>
 
-                            ${escapeHTML(card.name || "Character Name")}
+                    <div class="card-side-ornament side-left"></div>
+                    <div class="card-side-ornament side-right"></div>
+
+                    <div class="card-topline">
+
+                        <div class="card-rarity-crest">
+
+                            <span class="crest-symbol">
+                                ${rarity.symbol}
+                            </span>
+
+                            <span class="crest-rank">
+                                ${rarity.roman}
+                            </span>
 
                         </div>
 
-                        <div class="card-subtitle">
+                        ${
+                            series
+                                ? `
+                                    <div class="card-series-plaque">
+                                        ${escapeHTML(series)}
+                                    </div>
+                                `
+                                : ""
+                        }
 
-                            ${escapeHTML(card.form || card.series || " ")}
+                    </div>
+
+                    <div class="card-nameplate">
+
+                        ${
+                            title
+                                ? `
+                                    <div class="card-title-ribbon">
+                                        ${escapeHTML(title)}
+                                    </div>
+                                `
+                                : ""
+                        }
+
+                        <div class="
+                            card-character-name
+                            ${name.length > 19 ? "long-name" : ""}
+                        ">
+                            ${escapeHTML(name)}
+                        </div>
+
+                        ${
+                            form
+                                ? `
+                                    <div class="card-character-form">
+                                        ${escapeHTML(form)}
+                                    </div>
+                                `
+                                : ""
+                        }
+
+                        <div class="card-ornamental-divider">
+                            ${finish.symbol}
+                        </div>
+
+                        <div class="card-edition">
+
+                            <span class="card-rarity-text">
+                                ${rarity.name}
+                            </span>
+
+                            <span class="card-edition-separator">•</span>
+
+                            <span class="card-finish-text">
+                                ${finish.name}
+                            </span>
 
                         </div>
 
-                        <div class="card-finish-label">
+                    </div>
 
-                            <span></span>
+                    <div class="card-serial">
 
-                            ${escapeHTML(finish.name)}
+                        <span>ANIME ARCHIVE</span>
 
-                            <span></span>
-
-                        </div>
+                        <span>${escapeHTML(serial)}</span>
 
                     </div>
 
                 </div>
 
-            </div>
+                <div class="card-effect-layer card-effects-front"></div>
 
+            </div>
         `;
 
     }
 
-
-    function emptyHTML(title, description, create = false) {
+    function cardBackHTML() {
 
         return `
-
-            <div class="empty-state">
-
-                <div class="empty-icon">◇</div>
-
-                <h3>${escapeHTML(title)}</h3>
-
-                <p>${escapeHTML(description)}</p>
-
-                ${create ? `
-
-                    <button
-                        class="button primary"
-                        data-action="create"
-                    >
-                        Create your first card
-                    </button>
-
-                ` : ""}
-
+            <div class="card-back">
+                <div class="back-border"></div>
+                <div class="back-inner-border"></div>
+                <div class="back-emblem">✦</div>
+                <span>ANIME ARCHIVE</span>
+                <small>THE UNKNOWN AWAITS</small>
             </div>
-
         `;
 
     }
 
 
-    /* =====================================================
-       GLOBAL RENDERING
-    ===================================================== */
-
-    function renderStatistics() {
-
-        const owned = [...state.collection.values()];
-
-        const unique = state.cards.filter(
-
-            card => (state.collection.get(card.id)?.count || 0) > 0
-
-        ).length;
-
-        const totalOwned = owned.reduce(
-
-            (sum, item) => sum + item.count,
-
-            0
-
-        );
-
-        const completion = state.cards.length
-
-            ? unique / state.cards.length * 100
-
-            : 0;
-
-        $("statRolls").textContent = number(state.stats.totalRolls);
-
-        $("statUnique").textContent = number(unique);
-
-        $("statOwned").textContent = number(totalOwned);
-
-        $("statCompletion").textContent =
-
-            completion.toFixed(1).replace(/\.0$/, "") + "%";
-
-        $("navCollectionCount").textContent = number(unique);
-
-        $("navIndexCount").textContent = number(state.cards.length);
-
-    }
-
-
-    function renderDistribution() {
-
-        const pool = buildPool();
-
-        const values = RARITIES.map(rarity => {
-
-            const chance = pool.groups
-
-                .filter(group => group.rarity === rarity.id)
-
-                .reduce(
-
-                    (sum, group) => sum +
-
-                        (pool.totalWeight
-
-                            ? group.weight / pool.totalWeight * 100
-
-                            : 0),
-
-                    0
-
-                );
-
-            return `
-
-                <div class="distribution-row">
-
-                    <div class="distribution-label">
-
-                        <span style="color:${rarity.color}">
-
-                            ${rarity.name}
-
-                        </span>
-
-                        <span>${percentage(chance)}</span>
-
-                    </div>
-
-                    <div class="distribution-track">
-
-                        <div style="
-                            width:${chance}%;
-                            background:${rarity.color};
-                        "></div>
-
-                    </div>
-
-                </div>
-
-            `;
-
-        });
-
-        $("rarityDistribution").innerHTML =
-
-            values.join("") +
-
-            `<p class="muted probability-note">
-
-                Effective distribution of your current rolling pool.
-
-            </p>`;
-
-    }
-
-
-    function renderRecentRolls() {
-
-        const history = state.stats.history.slice(
-
-            0,
-
-            CONFIG.recentRollLimit
-
-        );
-
-        if (!history.length) {
-
-            $("recentRolls").innerHTML =
-
-                `<div class="empty-small">No cards rolled yet.</div>`;
-
-            return;
-
-        }
-
-        $("recentRolls").innerHTML = history.map(entry => {
-
-            const card = state.cards.find(
-
-                item => item.id === entry.cardId
-
-            );
-
-            const rarity = getRarity(entry.rarity);
-
-            const finish = getFinish(entry.finish);
-
-            const artwork = card
-
-                ? state.artworkURLs.get(card.artworkId)
-
-                : null;
-
-            return `
-
-                <button
-                    class="recent-item"
-                    data-action="view"
-                    data-id="${escapeHTML(entry.cardId)}"
-                    ${card ? "" : "disabled"}
-                >
-
-                    <div class="recent-thumbnail">
-
-                        ${artwork ? `
-
-                            <img src="${escapeHTML(artwork)}" alt="">
-
-                        ` : "◇"}
-
-                    </div>
-
-                    <div class="recent-info">
-
-                        <strong>${escapeHTML(entry.name)}</strong>
-
-                        <small style="color:${rarity.color}">
-
-                            ${rarity.name} · ${finish.name}
-
-                        </small>
-
-                    </div>
-
-                    ${entry.isNew
-
-                        ? `<span class="new-label">NEW</span>`
-
-                        : `<span class="muted">×${number(entry.count)}</span>`
-
-                    }
-
-                </button>
-
-            `;
-
-        }).join("");
-
-    }
-
-
-    function renderRollPage() {
-
-        const pool = buildPool();
-
-        $("poolCount").textContent =
-
-            `${number(pool.count)} available cards`;
-
-        $("rollButton").disabled =
-
-            !pool.count || state.rolling || state.busy;
-
-        if (!state.lastRoll && !state.rolling) {
-
-            $("rollCardSlot").innerHTML = `
-
-                <div class="card-placeholder">
-
-                    <span>✦</span>
-
-                    <small>ANIME ARCHIVE</small>
-
-                </div>
-
-            `;
-
-            $("rollResult").innerHTML = pool.count
-
-                ? `<h3>Ready to roll</h3>
-
-                   <p>Discover a new addition to your archive.</p>`
-
-                : `<h3>Awaiting discovery</h3>
-
-                   <p>Create your first card in Card Studio.</p>`;
-
-        }
-
-        renderRecentRolls();
-
-        renderDistribution();
-
-    }
-
-
-    function renderAll() {
-
-        renderStatistics();
-
-        renderRollPage();
-
-        renderCollection();
-
-        renderIndex();
-
-        renderBlueprints();
-
-        refreshSeriesOptions();
-
-        updateStorageInformation();
-
-    }
-
-
-    /* =====================================================
-       ROLLING
-    ===================================================== */
+    // =====================================================
+    // ROLLING
+    // =====================================================
 
     async function rollCard() {
 
         if (state.rolling || state.busy) return;
 
-        const result = selectCard();
+        const pool = buildPool();
 
-        if (!result) {
+        const selection = selectCard(pool);
 
-            toast("Create an enabled card before rolling.", "error");
+        if (!selection) {
 
+            toast("Create an enabled card with artwork first.", "error");
             return;
 
         }
 
         state.rolling = true;
-
-        $("rollButton").disabled = true;
-
-        $("rollButton").textContent = "ROLLING...";
-
-        const { card, probability } = result;
+        updateActionState();
 
         try {
 
-            if (state.settings.revealAnimation) {
-
-                $("rollStage").classList.add("rolling");
-
-                $("rollCardSlot").innerHTML = `
-
-                    <div class="card-placeholder rolling-card">
-
-                        <span>✦</span>
-
-                        <small>DISCOVERING...</small>
-
-                    </div>
-
-                `;
-
-                await wait(CONFIG.revealDuration);
-
-            }
+            const { card, probability } = selection;
 
             const previous = state.collection.get(card.id);
 
-            const isNew = !previous || previous.count === 0;
-
-            const timestamp = now();
+            const now = new Date().toISOString();
 
             const owned = {
 
                 cardId: card.id,
 
-                count: (previous?.count || 0) + 1,
+                count: (Number(previous?.count) || 0) + 1,
 
-                firstAcquired: previous?.firstAcquired || timestamp,
-
-                lastAcquired: timestamp,
+                firstAcquired: previous?.firstAcquired || now,
+                lastAcquired: now,
 
                 firstProbability:
-
                     previous?.firstProbability ?? probability,
 
                 lastProbability: probability
@@ -1297,27 +1345,25 @@
 
             const historyEntry = {
 
-                id: uid(),
-
                 cardId: card.id,
 
                 name: card.name,
+                title: card.title,
 
                 rarity: card.rarity,
-
                 finish: card.finish,
 
                 probability,
 
                 count: owned.count,
 
-                isNew,
+                isNew: !previous,
 
-                timestamp
+                timestamp: now
 
             };
 
-            const nextStats = {
+            const stats = {
 
                 ...state.stats,
 
@@ -1326,454 +1372,562 @@
                 history: [
 
                     historyEntry,
-
                     ...state.stats.history
 
-                ].slice(0, CONFIG.maxHistory)
+                ].slice(0, CONFIG.HISTORY_LIMIT)
 
             };
 
             await dbWrite(
-
                 ["collection", "meta"],
+                stores => {
 
-                transaction => {
+                    stores.collection.put(owned);
 
-                    transaction
-
-                        .objectStore("collection")
-
-                        .put(owned);
-
-                    transaction
-
-                        .objectStore("meta")
-
-                        .put({
-
-                            key: "stats",
-
-                            value: nextStats
-
-                        });
+                    stores.meta.put({
+                        key: "stats",
+                        value: stats
+                    });
 
                 }
-
             );
 
             state.collection.set(card.id, owned);
-
-            state.stats = nextStats;
+            state.stats = stats;
 
             state.lastRoll = historyEntry;
 
-            $("rollCardSlot").innerHTML = cardHTML(card);
+            if (
+                state.settings.revealAnimation &&
+                !matchMedia("(prefers-reduced-motion: reduce)").matches
+            ) {
 
-            const rarity = getRarity(card.rarity);
+                renderHTML(
+                    $("rollCardDisplay"),
+                    cardBackHTML(),
+                    "roll"
+                );
 
-            const finish = getFinish(card.finish);
+                $("rollResult").innerHTML =
+                    "<strong>Discovering...</strong>";
 
-            $("rollStage").style.setProperty(
-
-                "--stage-glow",
-
-                rarity.glow
-
-            );
-
-            $("rollResult").innerHTML = `
-
-                <div class="roll-result-status ${isNew ? "new" : ""}">
-
-                    ${isNew ? "✦ NEW DISCOVERY" : "DUPLICATE ACQUIRED"}
-
-                </div>
-
-                <h3>${escapeHTML(card.name)}</h3>
-
-                <p style="color:${rarity.color}">
-
-                    ${rarity.name} · ${finish.name}
-
-                </p>
-
-                <div class="roll-result-meta">
-
-                    <span>${odds(probability)}</span>
-
-                    <span>Owned ×${number(owned.count)}</span>
-
-                </div>
-
-            `;
-
-            if (state.settings.revealAnimation) {
-
-                $("rollCardSlot").classList.remove("reveal");
-
-                void $("rollCardSlot").offsetWidth;
-
-                $("rollCardSlot").classList.add("reveal");
+                await wait(CONFIG.REVEAL_DURATION);
 
             }
 
-            renderStatistics();
+            renderAll();
 
-            renderRecentRolls();
+            if (
+                state.page === "roll" &&
+                state.settings.revealAnimation
+            ) {
 
-            renderCollection();
+                $("rollCardDisplay")
+                    .firstElementChild
+                    ?.classList.add("revealing");
 
-            renderIndex();
-
-            renderBlueprints();
+            }
 
         } catch (error) {
 
-            console.error(error);
-
-            toast("The roll could not be saved.", "error");
-
-            state.lastRoll = null;
+            reportError(error);
 
         } finally {
 
             state.rolling = false;
-
-            $("rollStage").classList.remove("rolling");
-
-            $("rollButton").textContent = "ROLL CARD";
-
-            renderRollPage();
+            updateActionState();
 
         }
 
     }
 
+    function renderRollPage() {
 
-    /* =====================================================
-       FILTERS AND SORTING
-    ===================================================== */
+        const pool = buildPool();
 
-    function buildFilterBar(type) {
+        $("poolStatus").textContent =
+            `${pool.cardCount} available`;
 
-        const target = $(`${type}Filters`);
+        $("rollButton").disabled =
+            state.rolling ||
+            state.busy ||
+            !pool.cardCount;
 
-        const filters = state.filters[type];
+        const card = state.lastRoll
+            ? state.cards.find(
+                item => item.id === state.lastRoll.cardId
+            )
+            : null;
 
-        const series = [...new Set(
+        if (card) {
 
-            state.cards.map(card => card.series).filter(Boolean)
+            renderHTML(
+                $("rollCardDisplay"),
+                cardHTML(card),
+                "roll"
+            );
 
-        )].sort((a, b) => a.localeCompare(b));
+            const result = state.lastRoll;
 
-        const statusOptions = type === "studio"
+            $("rollResult").innerHTML = `
 
-            ? `
+                <strong style="color:${rarityOf(card.rarity).color}">
 
-                <option value="all">All statuses</option>
+                    ${escapeHTML(card.name)}
 
-                <option value="enabled">Enabled</option>
+                    ${result.isNew ? " · New discovery!" : ""}
 
-                <option value="disabled">Disabled</option>
+                </strong>
 
-            `
+                <span>
 
-            : `
+                    ${rarityOf(card.rarity).name}
+                    ·
+                    ${finishOf(card.finish).name}
+                    ·
+                    ${formatOdds(result.probability)}
+                    ·
+                    Owned ×${result.count}
 
-                <option value="all">All discoveries</option>
-
-                <option value="owned">Discovered</option>
-
-                <option value="missing">Undiscovered</option>
+                </span>
 
             `;
 
-        target.innerHTML = `
+        } else {
+
+            renderHTML(
+                $("rollCardDisplay"),
+                cardBackHTML(),
+                "roll"
+            );
+
+            $("rollResult").innerHTML = `
+
+                <strong>Your next discovery awaits.</strong>
+
+                <span>
+                    ${
+                        pool.cardCount
+                            ? "Roll to discover a card."
+                            : "Add cards in the Card Studio to begin."
+                    }
+                </span>
+
+            `;
+
+        }
+
+        renderRecentRolls();
+        renderDistribution(pool);
+
+    }
+
+    function renderRecentRolls() {
+
+        const history = state.stats.history.slice(
+            0,
+            CONFIG.RECENT_LIMIT
+        );
+
+        $("recentRolls").innerHTML = history.length
+
+            ? history.map(entry => {
+
+                const rarity = rarityOf(entry.rarity);
+                const finish = finishOf(entry.finish);
+
+                return `
+                    <div class="recent-row">
+
+                        <div class="recent-icon"
+                             style="color:${rarity.color}">
+                            ${rarity.symbol}
+                        </div>
+
+                        <div class="recent-info">
+
+                            <strong>${escapeHTML(entry.name)}</strong>
+
+                            <small>
+                                ${rarity.name}
+                                ·
+                                ${finish.name}
+                                ·
+                                ${formatOdds(entry.probability)}
+                            </small>
+
+                        </div>
+
+                        ${
+                            entry.isNew
+                                ? '<span class="new-tag">NEW</span>'
+                                : `<small>×${Number(entry.count) || 1}</small>`
+                        }
+
+                    </div>
+                `;
+
+            }).join("")
+
+            : emptyState(
+                "No discoveries yet",
+                "Your recent rolls will appear here."
+            );
+
+    }
+
+    function renderDistribution(pool) {
+
+        const totals = new Map();
+
+        for (const group of pool.groups) {
+
+            totals.set(
+
+                group.rarity,
+
+                (totals.get(group.rarity) || 0)
+                    + group.probability
+
+            );
+
+        }
+
+        $("rarityDistribution").innerHTML = RARITIES.map(
+            rarity => {
+
+                const chance = totals.get(rarity.id) || 0;
+
+                return `
+                    <div class="distribution-row">
+
+                        <div class="distribution-label">
+
+                            <span style="color:${rarity.color}">
+                                ${rarity.name}
+                            </span>
+
+                            <span>${formatChance(chance)}</span>
+
+                        </div>
+
+                        <div class="distribution-track">
+
+                            <div class="distribution-fill"
+                                 style="
+                                    width:${chance}%;
+                                    background:${rarity.color};
+                                 ">
+                            </div>
+
+                        </div>
+
+                    </div>
+                `;
+
+            }
+        ).join("");
+
+    }
+
+
+    // =====================================================
+    // GLOBAL STATISTICS
+    // =====================================================
+
+    function renderStatistics() {
+
+        const owned = [...state.collection.values()]
+            .filter(item =>
+                item.count > 0 &&
+                state.cards.some(card => card.id === item.cardId)
+            );
+
+        const unique = owned.length;
+
+        const total = owned.reduce(
+            (sum, item) => sum + Number(item.count || 0),
+            0
+        );
+
+        const completion = state.cards.length
+            ? unique / state.cards.length * 100
+            : 0;
+
+        $("statRolls").textContent =
+            formatNumber(state.stats.totalRolls);
+
+        $("statUnique").textContent = formatNumber(unique);
+
+        $("statOwned").textContent = formatNumber(total);
+
+        $("statCompletion").textContent =
+            Number(completion.toFixed(1)) + "%";
+
+        $("navCollectionCount").textContent =
+            formatNumber(unique);
+
+    }
+
+
+    // =====================================================
+    // FILTERS / SORTING
+    // =====================================================
+
+    function optionHTML(value, label) {
+
+        return `
+            <option value="${escapeHTML(value)}">
+                ${escapeHTML(label)}
+            </option>
+        `;
+
+    }
+
+    function buildFilterBar(type) {
+
+        const root = $(`${type}Filters`);
+
+        root.innerHTML = `
 
             <input
-                type="search"
                 data-filter="search"
-                placeholder="Search cards..."
-                value="${escapeHTML(filters.search)}"
+                placeholder="Search characters..."
             >
 
             <select data-filter="rarity">
 
-                <option value="all">All rarities</option>
+                ${optionHTML("all", "All rarities")}
 
-                ${RARITIES.map(item => `
-
-                    <option value="${item.id}">${item.name}</option>
-
-                `).join("")}
+                ${RARITIES.map(r =>
+                    optionHTML(r.id, r.name)
+                ).join("")}
 
             </select>
 
             <select data-filter="finish">
 
-                <option value="all">All finishes</option>
+                ${optionHTML("all", "All finishes")}
 
-                ${FINISHES.map(item => `
-
-                    <option value="${item.id}">${item.name}</option>
-
-                `).join("")}
+                ${FINISHES.map(f =>
+                    optionHTML(f.id, f.name)
+                ).join("")}
 
             </select>
 
             <select data-filter="series">
-
-                <option value="all">All sets</option>
-
-                ${series.map(item => `
-
-                    <option value="${escapeHTML(item)}">
-
-                        ${escapeHTML(item)}
-
-                    </option>
-
-                `).join("")}
-
+                ${optionHTML("all", "All series")}
             </select>
-
-            ${type !== "collection" ? `
-
-                <select data-filter="status">
-
-                    ${statusOptions}
-
-                </select>
-
-            ` : ""}
 
             <select data-filter="sort">
 
-                ${SORT_OPTIONS.map(item => `
-
-                    <option value="${item.id}">${item.name}</option>
-
-                `).join("")}
+                ${SORT_OPTIONS.map(s =>
+                    optionHTML(s.id, s.name)
+                ).join("")}
 
             </select>
 
         `;
 
-        target.querySelectorAll("[data-filter]").forEach(input => {
+        for (const element of root.querySelectorAll("[data-filter]")) {
 
-            const key = input.dataset.filter;
+            const key = element.dataset.filter;
 
-            input.value = filters[key];
+            element.value = state.filters[type][key];
 
-            if (input.tagName === "SELECT" && !input.value) {
+            const event = key === "search" ? "input" : "change";
 
-                input.value = "all";
+            element.addEventListener(event, () => {
 
-                filters[key] = input.value;
+                state.filters[type][key] = element.value;
 
-            }
-
-            input.addEventListener("input", () => {
-
-                filters[key] = input.value;
-
-                if (type === "collection") renderCollection();
-
-                if (type === "index") renderIndex();
-
-                if (type === "studio") renderBlueprints();
+                renderLibrary(type);
 
             });
-
-        });
-
-    }
-
-
-    function refreshSeriesOptions() {
-
-        const series = [...new Set(
-
-            state.cards.map(card => card.series).filter(Boolean)
-
-        )].sort((a, b) => a.localeCompare(b));
-
-        $("seriesSuggestions").innerHTML = series.map(item =>
-
-            `<option value="${escapeHTML(item)}"></option>`
-
-        ).join("");
-
-        for (const type of ["collection", "index", "studio"]) {
-
-            const select = $(`${type}Filters`)
-
-                .querySelector('[data-filter="series"]');
-
-            if (!select) continue;
-
-            select.innerHTML = `
-
-                <option value="all">All sets</option>
-
-                ${series.map(item => `
-
-                    <option value="${escapeHTML(item)}">
-
-                        ${escapeHTML(item)}
-
-                    </option>
-
-                `).join("")}
-
-            `;
-
-            select.value = state.filters[type].series;
-
-            if (!select.value) {
-
-                select.value = "all";
-
-                state.filters[type].series = "all";
-
-            }
 
         }
 
     }
 
+    function refreshSeriesOptions() {
+
+        for (const type of ["collection", "index"]) {
+
+            const source = state.cards.filter(card => {
+
+                if (type === "collection") {
+
+                    return (
+                        state.collection.get(card.id)?.count || 0
+                    ) > 0;
+
+                }
+
+                if (state.settings.hideUndiscovered) {
+
+                    return (
+                        state.collection.get(card.id)?.count || 0
+                    ) > 0;
+
+                }
+
+                return true;
+
+            });
+
+            const series = [...new Set(
+
+                source.map(card => card.series).filter(Boolean)
+
+            )].sort((a, b) => a.localeCompare(b));
+
+            const select = $(`${type}Filters`)
+                .querySelector('[data-filter="series"]');
+
+            if (!select) continue;
+
+            select.innerHTML =
+
+                optionHTML("all", "All series") +
+
+                series.map(value =>
+                    optionHTML(value, value)
+                ).join("");
+
+            if (!series.includes(state.filters[type].series)) {
+                state.filters[type].series = "all";
+            }
+
+            select.value = state.filters[type].series;
+
+        }
+
+    }
 
     function filteredCards(type) {
 
-        const filters = state.filters[type];
-
-        const search = filters.search.trim().toLowerCase();
+        const filter = state.filters[type];
 
         const pool = buildPool();
 
+        const query = filter.search.trim().toLowerCase();
+
         const cards = state.cards.filter(card => {
 
-            const owned = state.collection.get(card.id)?.count || 0;
+            const owned =
+                (state.collection.get(card.id)?.count || 0) > 0;
 
-            if (type === "collection" && !owned) return false;
+            if (type === "collection" && !owned) {
+                return false;
+            }
 
-            if (filters.rarity !== "all" &&
+            const hidden =
+                type === "index" &&
+                state.settings.hideUndiscovered &&
+                !owned;
 
-                card.rarity !== filters.rarity) return false;
+            const searchable = hidden
 
-            if (filters.finish !== "all" &&
+                ? "undiscovered"
 
-                card.finish !== filters.finish) return false;
-
-            if (filters.series !== "all" &&
-
-                card.series !== filters.series) return false;
-
-            if (filters.status === "owned" && !owned) return false;
-
-            if (filters.status === "missing" && owned) return false;
-
-            if (filters.status === "enabled" && !card.enabled) return false;
-
-            if (filters.status === "disabled" && card.enabled) return false;
-
-            if (search) {
-
-                const text = [
-
+                : [
                     card.name,
-
+                    card.title,
                     card.series,
-
-                    card.form,
-
-                    card.description,
-
-                    getRarity(card.rarity).name,
-
-                    getFinish(card.finish).name
-
+                    card.form
                 ].join(" ").toLowerCase();
 
-                if (!text.includes(search)) return false;
-
+            if (query && !searchable.includes(query)) {
+                return false;
             }
+
+            if (
+                filter.rarity !== "all" &&
+                card.rarity !== filter.rarity
+            ) return false;
+
+            if (
+                filter.finish !== "all" &&
+                card.finish !== filter.finish
+            ) return false;
+
+            if (
+                filter.series !== "all" &&
+                (hidden || card.series !== filter.series)
+            ) return false;
 
             return true;
 
         });
 
-        const nameSort = (a, b) => a.name.localeCompare(b.name);
+        const dateValue = card => {
+
+            const owned = state.collection.get(card.id);
+
+            return new Date(
+                type === "collection"
+                    ? owned?.firstAcquired || 0
+                    : card.createdAt || 0
+            ).getTime() || 0;
+
+        };
+
+        const visibleName = card => {
+
+            if (
+                type === "index" &&
+                state.settings.hideUndiscovered &&
+                !(state.collection.get(card.id)?.count > 0)
+            ) return "Undiscovered";
+
+            return card.name;
+
+        };
 
         cards.sort((a, b) => {
 
-            const ownedA = state.collection.get(a.id);
+            switch (filter.sort) {
 
-            const ownedB = state.collection.get(b.id);
+                case "oldest":
+                    return dateValue(a) - dateValue(b);
 
-            switch (filters.sort) {
-
-                case "name-desc":
-
-                    return nameSort(b, a);
-
-                case "rarity-desc":
-
-                    return getRarity(b.rarity).rank -
-
-                        getRarity(a.rarity).rank || nameSort(a, b);
-
-                case "rarity-asc":
-
-                    return getRarity(a.rarity).rank -
-
-                        getRarity(b.rarity).rank || nameSort(a, b);
-
-                case "finish-desc":
-
-                    return getFinish(b.finish).rank -
-
-                        getFinish(a.finish).rank || nameSort(a, b);
-
-                case "odds-desc":
-
-                    return (
-
-                        effectiveChance(a, pool) || Infinity
-
-                    ) - (
-
-                        effectiveChance(b, pool) || Infinity
-
-                    ) || nameSort(a, b);
-
-                case "owned-desc":
-
-                    return (ownedB?.count || 0) -
-
-                        (ownedA?.count || 0) || nameSort(a, b);
-
-                case "created-desc":
-
-                    return String(b.createdAt).localeCompare(
-
-                        String(a.createdAt)
-
+                case "name":
+                    return visibleName(a).localeCompare(
+                        visibleName(b)
                     );
 
-                case "acquired-desc":
+                case "rarity-desc":
+                    return rarityOf(b.rarity).rank -
+                           rarityOf(a.rarity).rank;
 
-                    return String(ownedB?.lastAcquired || "")
+                case "rarity-asc":
+                    return rarityOf(a.rarity).rank -
+                           rarityOf(b.rarity).rank;
 
-                        .localeCompare(
+                case "finish-desc":
+                    return finishOf(b.finish).rank -
+                           finishOf(a.finish).rank;
 
-                            String(ownedA?.lastAcquired || "")
+                case "finish-asc":
+                    return finishOf(a.finish).rank -
+                           finishOf(b.finish).rank;
 
-                        );
+                case "quantity":
+                    return (
+                        state.collection.get(b.id)?.count || 0
+                    ) - (
+                        state.collection.get(a.id)?.count || 0
+                    );
+
+                case "chance":
+                    return (
+                        pool.probabilities.get(a.id) ?? Infinity
+                    ) - (
+                        pool.probabilities.get(b.id) ?? Infinity
+                    );
 
                 default:
-
-                    return nameSort(a, b);
+                    return dateValue(b) - dateValue(a);
 
             }
 
@@ -1784,45 +1938,50 @@
     }
 
 
-    /* =====================================================
-       COLLECTION AND INDEX
-    ===================================================== */
+    // =====================================================
+    // COLLECTION / INDEX
+    // =====================================================
 
-    function collectionTile(card, indexMode = false, pool) {
+    function collectionTile(card, type, pool) {
 
-        const owned = state.collection.get(card.id)?.count || 0;
+        const owned = state.collection.get(card.id);
 
-        const hidden = indexMode && !owned &&
+        const hidden =
+            type === "index" &&
+            state.settings.hideUndiscovered &&
+            !owned?.count;
 
-            state.settings.hideUndiscovered;
+        const probability = pool.probabilities.get(card.id);
 
         return `
 
             <button
-                class="collection-tile"
-                data-action="view"
-                data-id="${escapeHTML(card.id)}"
+                class="card-tile"
+                data-open-card="${escapeHTML(card.id)}"
+                aria-label="${escapeHTML(
+                    hidden ? "Undiscovered card" : card.name
+                )}"
             >
 
                 ${cardHTML(card, { hidden })}
 
-                <div class="tile-meta">
+                <div class="tile-information">
 
-                    <span>${odds(effectiveChance(card, pool))}</span>
+                    <span class="tile-chance">
+                        ${formatOdds(probability)}
+                    </span>
 
-                    <strong class="${owned ? "owned-label" : "missing-label"}">
+                    <strong>
 
-                        ${owned ? `×${number(owned)}` : "Missing"}
+                        ${
+                            owned?.count
+                                ? `×${formatNumber(owned.count)}`
+                                : "Not owned"
+                        }
 
                     </strong>
 
                 </div>
-
-                ${!card.enabled ? `
-
-                    <div class="disabled-label">POOL DISABLED</div>
-
-                ` : ""}
 
             </button>
 
@@ -1830,86 +1989,61 @@
 
     }
 
+    function renderLibrary(type) {
 
-    function renderCollection() {
-
-        const cards = filteredCards("collection");
+        const cards = filteredCards(type);
 
         const pool = buildPool();
 
-        $("collectionResultCount").textContent =
+        $(`${type}Count`).textContent =
+            `${cards.length} cards`;
 
-            `${number(cards.length)} cards`;
+        renderHTML(
 
-        if (!cards.length) {
+            $(`${type}Grid`),
 
-            $("collectionGrid").innerHTML = emptyHTML(
+            cards.length
 
-                "No collected cards",
+                ? cards.map(card =>
+                    collectionTile(card, type, pool)
+                ).join("")
 
-                state.collection.size
+                : emptyState(
 
-                    ? "No cards match your current filters."
+                    type === "collection"
+                        ? "No cards found"
+                        : "The archive is empty",
 
-                    : "Roll cards to begin your collection."
+                    type === "collection"
+                        ? "Roll cards or adjust your filters."
+                        : "Create cards in the Card Studio."
 
-            );
+                ),
 
-            return;
+            type
 
-        }
-
-        $("collectionGrid").innerHTML = cards.map(
-
-            card => collectionTile(card, false, pool)
-
-        ).join("");
+        );
 
     }
 
 
-    function renderIndex() {
+    // =====================================================
+    // CARD DETAILS
+    // =====================================================
 
-        const cards = filteredCards("index");
+    function detailRow(label, value) {
 
-        const pool = buildPool();
+        return `
+            <div class="detail-row">
 
-        $("indexResultCount").textContent =
+                <span>${escapeHTML(label)}</span>
 
-            `${number(cards.length)} of ${number(state.cards.length)} cards`;
+                <strong>${escapeHTML(value)}</strong>
 
-        if (!cards.length) {
-
-            $("indexGrid").innerHTML = emptyHTML(
-
-                "Archive is empty",
-
-                state.cards.length
-
-                    ? "No cards match your current filters."
-
-                    : "Create your first collectible card blueprint.",
-
-                !state.cards.length
-
-            );
-
-            return;
-
-        }
-
-        $("indexGrid").innerHTML = cards.map(
-
-            card => collectionTile(card, true, pool)
-
-        ).join("");
+            </div>
+        `;
 
     }
-
-
-    /* =====================================================
-       CARD DETAILS
-    ===================================================== */
 
     function openCardDetails(id) {
 
@@ -1919,175 +2053,271 @@
 
         const owned = state.collection.get(id);
 
-        const rarity = getRarity(card.rarity);
-
-        const finish = getFinish(card.finish);
-
-        const hidden = !owned?.count &&
-
+        const hidden =
+            state.page === "index" &&
             state.settings.hideUndiscovered &&
+            !owned?.count;
 
-            state.page !== "studio";
+        const probability = buildPool().probabilities.get(id);
 
-        $("cardModalContent").innerHTML = `
+        const effect = effectDefinitions().find(
+            item => item.id === card.effect.id
+        );
 
-            <div class="modal-layout">
+        renderHTML(
 
-                <div class="modal-card">
+            $("dialogContent"),
+
+            `
+                <div class="dialog-card">
 
                     ${cardHTML(card, { hidden })}
 
                 </div>
 
-                <div class="modal-information">
+                <div class="dialog-info">
 
-                    <div class="eyebrow">
+                    <h2>
+                        ${escapeHTML(
+                            hidden ? "Undiscovered" : card.name
+                        )}
+                    </h2>
 
-                        ${escapeHTML(card.series || "ANIME ARCHIVE")}
+                    ${
+                        !hidden && card.title
 
-                    </div>
+                            ? `
+                                <div class="dialog-title">
+                                    ${escapeHTML(card.title)}
+                                </div>
+                            `
 
-                    <h2>${escapeHTML(card.name)}</h2>
+                            : ""
+                    }
 
-                    <p>${escapeHTML(card.form || "")}</p>
+                    <div class="dialog-subtitle">
 
-                    <div class="detail-rarity" style="color:${rarity.color}">
-
-                        ${rarity.name} · ${finish.name}
-
-                    </div>
-
-                    <div class="detail-list">
-
-                        <div>
-
-                            <span>Copies owned</span>
-
-                            <strong>${number(owned?.count || 0)}</strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>Base combination odds</span>
-
-                            <strong>${odds(baseChance(card))}</strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>Current individual odds</span>
-
-                            <strong>${odds(effectiveChance(card))}</strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>First acquired</span>
-
-                            <strong>${dateLabel(owned?.firstAcquired)}</strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>Odds at first acquisition</span>
-
-                            <strong>
-
-                                ${owned
-
-                                    ? odds(owned.firstProbability)
-
-                                    : "—"}
-
-                            </strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>Last acquired</span>
-
-                            <strong>${dateLabel(owned?.lastAcquired)}</strong>
-
-                        </div>
-
-                        <div>
-
-                            <span>Rolling pool</span>
-
-                            <strong>${card.enabled ? "Enabled" : "Disabled"}</strong>
-
-                        </div>
+                        ${
+                            hidden
+                                ? "Discover this card to reveal its identity."
+                                : escapeHTML(
+                                    [card.series, card.form]
+                                        .filter(Boolean)
+                                        .join(" · ")
+                                )
+                        }
 
                     </div>
 
-                    ${card.description ? `
+                    ${detailRow("Rarity", rarityOf(card.rarity).name)}
 
-                        <div class="card-description">
+                    ${detailRow("Finish", finishOf(card.finish).name)}
 
-                            ${escapeHTML(card.description)}
+                    ${detailRow(
+                        "Base combination",
+                        formatChance(baseChance(card))
+                    )}
 
-                        </div>
+                    ${detailRow(
+                        "Current roll chance",
+                        formatChance(probability)
+                    )}
 
-                    ` : ""}
+                    ${detailRow(
+                        "Current odds",
+                        formatOdds(probability)
+                    )}
 
-                    <button
-                        class="button secondary"
-                        data-action="edit"
-                        data-id="${escapeHTML(card.id)}"
-                    >
+                    ${detailRow(
+                        "Owned",
+                        formatNumber(owned?.count || 0)
+                    )}
 
-                        Edit blueprint
+                    ${detailRow(
+                        "First acquired",
+                        formatDate(owned?.firstAcquired)
+                    )}
 
-                    </button>
+                    ${detailRow(
+                        "Last acquired",
+                        formatDate(owned?.lastAcquired)
+                    )}
+
+                    ${
+                        !hidden
+
+                            ? detailRow(
+                                "Effect",
+                                effect?.name || card.effect.id
+                            )
+
+                            : ""
+                    }
+
+                    ${
+                        !hidden && card.description
+
+                            ? `
+                                <div class="dialog-description">
+                                    ${escapeHTML(card.description)}
+                                </div>
+                            `
+
+                            : ""
+                    }
 
                 </div>
+            `,
 
-            </div>
+            "details"
 
-        `;
+        );
 
-        if (!$("cardModal").open) {
+        if (!$("cardDialog").open) {
+            $("cardDialog").showModal();
+        }
 
-            $("cardModal").showModal();
+    }
+
+
+    // =====================================================
+    // STUDIO — SELECTS / EFFECT CONTROLS
+    // =====================================================
+
+    function populateEditorSelects() {
+
+        $("cardRarity").innerHTML = RARITIES.map(
+            rarity => optionHTML(rarity.id, rarity.name)
+        ).join("");
+
+        $("cardFinish").innerHTML = FINISHES.map(
+            finish => optionHTML(finish.id, finish.name)
+        ).join("");
+
+        populateEffectSelect();
+
+    }
+
+    function populateEffectSelect() {
+
+        const selected = state.editor.effect.id || "none";
+
+        const definitions = effectDefinitions();
+
+        $("cardEffect").innerHTML = definitions.map(
+            definition => optionHTML(
+                definition.id,
+                definition.name
+            )
+        ).join("");
+
+        if (!definitions.some(item => item.id === selected)) {
+
+            $("cardEffect").insertAdjacentHTML(
+                "beforeend",
+                optionHTML(
+                    selected,
+                    `${selected} (module unavailable)`
+                )
+            );
+
+        }
+
+        $("cardEffect").value = selected;
+
+        $("effectNote").textContent = window.ARCHIVE_EFFECTS
+
+            ? "Effects are configured individually for each card."
+
+            : "Additional effects will become available when the effects module is installed.";
+
+    }
+
+    function renderEffectControls() {
+
+        const definition = effectDefinitions().find(
+            item => item.id === state.editor.effect.id
+        );
+
+        const root = $("effectSettings");
+
+        root.innerHTML = "";
+
+        if (!definition?.controls) return;
+
+        for (const control of definition.controls) {
+
+            const label = document.createElement("label");
+            label.className = "field";
+
+            const caption = document.createElement("span");
+            caption.textContent = control.label || control.key;
+
+            let input;
+
+            const value =
+                state.editor.effect.settings[control.key]
+                ?? control.default;
+
+            if (control.type === "select") {
+
+                input = document.createElement("select");
+
+                input.innerHTML = (control.options || []).map(
+                    option => optionHTML(
+                        option.value,
+                        option.label
+                    )
+                ).join("");
+
+                input.value = value ?? "";
+
+            } else {
+
+                input = document.createElement("input");
+
+                input.type =
+                    control.type === "color"
+                        ? "color"
+                        : "range";
+
+                if (input.type === "range") {
+
+                    input.min = control.min ?? 0;
+                    input.max = control.max ?? 2;
+                    input.step = control.step ?? .1;
+
+                }
+
+                input.value =
+                    value ??
+                    (input.type === "color" ? "#ffffff" : 1);
+
+            }
+
+            input.addEventListener("input", () => {
+
+                state.editor.effect.settings[control.key] =
+
+                    input.type === "range"
+                        ? Number(input.value)
+                        : input.value;
+
+                updatePreview();
+
+            });
+
+            label.append(caption, input);
+            root.append(label);
 
         }
 
     }
 
 
-    /* =====================================================
-       CARD STUDIO
-    ===================================================== */
-
-    function populateEditorSelects() {
-
-        $("cardRarity").innerHTML = RARITIES.map(item => `
-
-            <option value="${item.id}">
-
-                ${item.name} — ${item.chance}%
-
-            </option>
-
-        `).join("");
-
-        $("cardFinish").innerHTML = FINISHES.map(item => `
-
-            <option value="${item.id}">
-
-                ${item.name} — ${item.chance}%
-
-            </option>
-
-        `).join("");
-
-    }
-
+    // =====================================================
+    // STUDIO — EDITOR STATE
+    // =====================================================
 
     function clearPendingArtwork() {
 
@@ -2097,76 +2327,79 @@
 
         }
 
+        state.editor.pendingURL = null;
         state.editor.pendingArtwork = null;
 
-        state.editor.pendingURL = null;
+        $("artworkInput").value = "";
 
     }
-
 
     function resetEditor() {
 
         clearPendingArtwork();
 
         state.editor.id = null;
-
         state.editor.familyId = null;
 
         state.editor.artworkId = null;
 
+        state.editor.effect = clone(DEFAULT_EFFECT);
+
         $("cardForm").reset();
 
-        $("cardRarity").value = "common";
+        $("cardName").value = "";
+        $("cardTitle").value = "";
+        $("cardSeries").value = "";
+        $("cardFormName").value = "";
+        $("cardDescription").value = "";
 
+        $("cardRarity").value = "common";
         $("cardFinish").value = "normal";
+
+        $("artworkZoom").value = 100;
+        $("artworkX").value = 50;
+        $("artworkY").value = 50;
 
         $("cardEnabled").checked = true;
 
-        $("artworkZoom").value = 100;
+        $("editorHeading").textContent = "New Card";
 
-        $("artworkX").value = 50;
-
-        $("artworkY").value = 50;
-
-        $("editorTitle").textContent = "New card blueprint";
-
-        $("saveCardButton").textContent = "Create card";
+        $("artworkLabel").textContent = "Choose artwork";
 
         $("deleteCardButton").hidden = true;
 
-        $("uploadLabel").textContent = "Upload artwork";
+        populateEffectSelect();
+        renderEffectControls();
 
         updatePreview();
+        renderBlueprints();
 
     }
-
 
     function readEditor() {
 
         const existing = state.cards.find(
-
             card => card.id === state.editor.id
-
         );
 
-        return {
+        return normalizeCard({
 
             ...clone(DEFAULT_CARD),
+            ...(existing || {}),
 
-            id: state.editor.id,
+            id: state.editor.id || "preview",
 
-            familyId: state.editor.familyId,
+            familyId: state.editor.familyId || "preview",
 
             name: $("cardName").value.trim(),
+            title: $("cardTitle").value.trim(),
 
             series: $("cardSeries").value.trim(),
-
             form: $("cardFormName").value.trim(),
 
             description: $("cardDescription").value.trim(),
 
             rarity: $("cardRarity").value,
-
             finish: $("cardFinish").value,
 
             artworkId: state.editor.artworkId,
@@ -2174,62 +2407,80 @@
             artworkPosition: {
 
                 zoom: Number($("artworkZoom").value),
-
                 x: Number($("artworkX").value),
-
                 y: Number($("artworkY").value)
 
             },
 
-            enabled: $("cardEnabled").checked,
+            effect: clone(state.editor.effect),
 
-            createdAt: existing?.createdAt || now(),
+            enabled: $("cardEnabled").checked
 
-            updatedAt: now()
-
-        };
+        });
 
     }
-
 
     function updatePreview() {
 
         const card = readEditor();
 
-        const rarity = getRarity(card.rarity);
+        const artworkURL =
+            state.editor.pendingURL ||
+            state.artworkURLs.get(state.editor.artworkId);
 
-        const finish = getFinish(card.finish);
+        $("zoomValue").textContent =
+            card.artworkPosition.zoom + "%";
 
-        const probability = baseChance(card);
+        $("xValue").textContent =
+            card.artworkPosition.x + "%";
 
-        $("studioPreview").innerHTML = cardHTML(card, {
+        $("yValue").textContent =
+            card.artworkPosition.y + "%";
 
-            artworkURL: state.editor.pendingURL
+        renderHTML(
 
-        });
+            $("studioPreview"),
 
-        $("previewOdds").textContent = odds(probability);
+            cardHTML(card, { artworkURL }),
 
-        $("previewPercentage").textContent = percentage(probability);
+            "preview",
 
-        $("previewRarityChance").textContent =
+            card
 
-            percentage(rarity.chance);
+        );
 
-        $("previewFinishChance").textContent =
+        const rarity = rarityOf(card.rarity);
+        const finish = finishOf(card.finish);
 
-            percentage(finish.chance);
+        const chance = baseChance(card);
 
-        $("finishDescription").textContent = finish.description;
+        $("editorProbability").innerHTML = `
 
-        $("zoomValue").textContent = card.artworkPosition.zoom + "%";
+            Base combination probability<br>
 
-        $("xValue").textContent = card.artworkPosition.x + "%";
+            <strong>${formatChance(chance)}</strong>
 
-        $("yValue").textContent = card.artworkPosition.y + "%";
+            · ${formatOdds(chance)}
+
+            <br>
+
+            Actual roll odds depend on the available card pool.
+
+        `;
+
+        $("previewInformation").innerHTML = `
+
+            <strong style="color:${rarity.color}">
+
+                ${rarity.name} · ${finish.name}
+
+            </strong>
+
+            <span>${escapeHTML(finish.description)}</span>
+
+        `;
 
     }
-
 
     function editCard(id, duplicate = false) {
 
@@ -2243,66 +2494,73 @@
 
         state.editor.id = duplicate ? null : card.id;
 
-        state.editor.familyId = card.familyId || card.id;
+        state.editor.familyId =
+            duplicate ? null : card.familyId;
 
         state.editor.artworkId = card.artworkId;
 
+        state.editor.effect = normalizeEffect(card.effect);
+
         $("cardName").value = card.name;
+        $("cardTitle").value = card.title;
 
         $("cardSeries").value = card.series;
-
         $("cardFormName").value = card.form;
 
         $("cardDescription").value = card.description;
 
         $("cardRarity").value = card.rarity;
-
         $("cardFinish").value = card.finish;
+
+        $("artworkZoom").value = card.artworkPosition.zoom;
+        $("artworkX").value = card.artworkPosition.x;
+        $("artworkY").value = card.artworkPosition.y;
 
         $("cardEnabled").checked = card.enabled;
 
-        $("artworkZoom").value = card.artworkPosition?.zoom || 100;
+        $("artworkLabel").textContent = card.artworkId
+            ? state.artwork.get(card.artworkId)?.name || "Saved artwork"
+            : "Choose artwork";
 
-        $("artworkX").value = card.artworkPosition?.x ?? 50;
-
-        $("artworkY").value = card.artworkPosition?.y ?? 50;
-
-        $("editorTitle").textContent = duplicate
-
-            ? "Duplicate card blueprint"
-
-            : "Edit card blueprint";
-
-        $("saveCardButton").textContent = duplicate
-
-            ? "Create duplicate"
-
-            : "Save changes";
+        $("editorHeading").textContent =
+            duplicate ? "Duplicate Card" : "Edit Card";
 
         $("deleteCardButton").hidden = duplicate;
 
-        $("uploadLabel").textContent =
-
-            state.artwork.get(card.artworkId)?.name || "Artwork loaded";
-
-        if ($("cardModal").open) $("cardModal").close();
-
-        navigate("studio");
+        populateEffectSelect();
+        renderEffectControls();
 
         updatePreview();
-
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        renderBlueprints();
 
     }
 
 
-    /* =====================================================
-       ARTWORK UPLOAD
-    ===================================================== */
+    // =====================================================
+    // STUDIO — ARTWORK
+    // =====================================================
 
-    async function validateImage(blob) {
+    async function validateImage(file) {
 
-        const url = URL.createObjectURL(blob);
+        if (!file) {
+            throw new Error("No artwork selected.");
+        }
+
+        if (!CONFIG.ALLOWED_IMAGE_TYPES.includes(file.type)) {
+
+            throw new Error(
+                "Unsupported image type. Use PNG, JPG, WEBP, GIF or AVIF."
+            );
+
+        }
+
+        if (file.size > CONFIG.MAX_IMAGE_SIZE) {
+
+            throw new Error("Artwork exceeds the 25 MB limit.");
+
+        }
+
+        const url = URL.createObjectURL(file);
 
         try {
 
@@ -2310,24 +2568,10 @@
 
                 const image = new Image();
 
-                image.onload = () => {
-
-                    if (!image.naturalWidth || !image.naturalHeight) {
-
-                        reject(new Error("Invalid image dimensions."));
-
-                    } else {
-
-                        resolve();
-
-                    }
-
-                };
+                image.onload = resolve;
 
                 image.onerror = () => reject(
-
-                    new Error("The image could not be opened.")
-
+                    new Error("The selected image could not be opened.")
                 );
 
                 image.src = url;
@@ -2342,267 +2586,233 @@
 
     }
 
-
     async function handleArtwork(file) {
 
-        if (!file || state.busy) return;
+        if (!file) return;
 
-        if (!CONFIG.supportedImageTypes.includes(file.type)) {
-
-            toast("Unsupported artwork format.", "error");
-
-            return;
-
-        }
-
-        if (file.size > CONFIG.maxArtworkSize) {
-
-            toast("Artwork must be smaller than 25 MB.", "error");
-
-            return;
-
-        }
-
-        try {
+        await runExclusive(async () => {
 
             await validateImage(file);
 
             clearPendingArtwork();
 
-            state.editor.pendingArtwork = {
+            state.editor.pendingArtwork = file;
 
-                id: uid(),
+            state.editor.pendingURL =
+                URL.createObjectURL(file);
 
-                name: file.name,
-
-                type: file.type,
-
-                blob: file,
-
-                createdAt: now()
-
-            };
-
-            state.editor.pendingURL = URL.createObjectURL(file);
-
-            $("uploadLabel").textContent = file.name;
+            $("artworkLabel").textContent = file.name;
 
             updatePreview();
 
-        } catch (error) {
-
-            toast(error.message, "error");
-
-        }
+        });
 
     }
 
-
     function removeArtwork() {
+
+        if (state.busy || state.rolling) return;
 
         clearPendingArtwork();
 
         state.editor.artworkId = null;
 
-        $("artworkInput").value = "";
-
-        $("uploadLabel").textContent = "Upload artwork";
+        $("artworkLabel").textContent = "Choose artwork";
 
         updatePreview();
 
     }
 
 
-    /* =====================================================
-       CREATE / UPDATE / GENERATE VARIANTS
-    ===================================================== */
-
-    function validateEditor(card) {
-
-        if (!card.name) {
-
-            throw new Error("Enter a character name.");
-
-        }
-
-        if (!card.artworkId && !state.editor.pendingArtwork) {
-
-            throw new Error("Upload artwork before saving.");
-
-        }
-
-        if (!RARITIES.some(item => item.id === card.rarity)) {
-
-            throw new Error("Invalid rarity.");
-
-        }
-
-        if (!FINISHES.some(item => item.id === card.finish)) {
-
-            throw new Error("Invalid card finish.");
-
-        }
-
-    }
-
+    // =====================================================
+    // STUDIO — SAVE / GENERATE FINISHES
+    // =====================================================
 
     async function saveCard(generateVariants = false) {
 
-        if (state.busy || state.rolling) return;
+        await runExclusive(async () => {
 
-        state.busy = true;
+            const draft = readEditor();
 
-        try {
+            if (!draft.name) {
 
-            const card = readEditor();
-
-            validateEditor(card);
-
-            const pendingArtwork = state.editor.pendingArtwork;
-
-            if (pendingArtwork) {
-
-                card.artworkId = pendingArtwork.id;
+                throw new Error("Enter a character name.");
 
             }
 
-            card.id = card.id || uid();
+            if (
+                !state.editor.pendingArtwork &&
+                !state.artworkURLs.has(state.editor.artworkId)
+            ) {
 
-            card.familyId = card.familyId || card.id;
+                throw new Error("Choose artwork for the card.");
 
-            const cardsToSave = [];
+            }
+
+            const existing = state.cards.find(
+                card => card.id === state.editor.id
+            );
+
+            const now = new Date().toISOString();
+
+            const id = existing?.id || uid();
+
+            const familyId =
+                state.editor.familyId ||
+                existing?.familyId ||
+                uid();
+
+            let artworkRecord = null;
+
+            let artworkId = state.editor.artworkId;
+
+            if (state.editor.pendingArtwork) {
+
+                artworkId = uid();
+
+                artworkRecord = {
+
+                    id: artworkId,
+
+                    name: state.editor.pendingArtwork.name,
+
+                    type: state.editor.pendingArtwork.type,
+
+                    blob: state.editor.pendingArtwork,
+
+                    createdAt: now
+
+                };
+
+            }
+
+            const savedCard = normalizeCard({
+
+                ...draft,
+
+                id,
+                familyId,
+                artworkId,
+
+                createdAt: existing?.createdAt || now,
+
+                updatedAt: now
+
+            });
+
+            const cardsToSave = [savedCard];
 
             if (generateVariants) {
 
-                const familyCards = state.cards.filter(
-
-                    item => item.familyId === card.familyId
-
-                );
-
                 for (const finish of FINISHES) {
 
-                    const existing = familyCards.find(
+                    if (finish.id === savedCard.finish) continue;
 
-                        item => item.finish === finish.id &&
+                    const alreadyExists = state.cards.some(card =>
 
-                            item.rarity === card.rarity
+                        card.id !== savedCard.id &&
+                        card.familyId === familyId &&
+                        card.rarity === savedCard.rarity &&
+                        card.finish === finish.id
 
                     );
 
-                    if (existing && existing.id !== card.id) {
+                    if (alreadyExists) continue;
 
-                        continue;
+                    cardsToSave.push(
 
-                    }
+                        normalizeCard({
 
-                    const variant = clone(card);
+                            ...savedCard,
 
-                    variant.finish = finish.id;
+                            id: uid(),
 
-                    variant.id = finish.id === card.finish
+                            finish: finish.id,
 
-                        ? card.id
+                            effect:
 
-                        : uid();
+                                finish.id === "animated"
 
-                    if (state.cards.some(
+                                    ? clone(savedCard.effect)
 
-                        item => item.id === variant.id
+                                    : clone(DEFAULT_EFFECT),
 
-                    )) {
+                            createdAt: now,
+                            updatedAt: now
 
-                        variant.createdAt = state.cards.find(
+                        })
 
-                            item => item.id === variant.id
-
-                        ).createdAt;
-
-                    }
-
-                    cardsToSave.push(variant);
+                    );
 
                 }
-
-            } else {
-
-                cardsToSave.push(card);
-
-            }
-
-            if (!cardsToSave.length) {
-
-                toast("All variants already exist.");
-
-                return;
 
             }
 
             await dbWrite(
-
                 ["cards", "artwork"],
+                stores => {
 
-                transaction => {
+                    if (artworkRecord) {
 
-                    const cardStore = transaction.objectStore("cards");
-
-                    if (pendingArtwork) {
-
-                        transaction
-
-                            .objectStore("artwork")
-
-                            .put(pendingArtwork);
+                        stores.artwork.put(artworkRecord);
 
                     }
 
-                    cardsToSave.forEach(item => cardStore.put(item));
+                    for (const card of cardsToSave) {
+
+                        stores.cards.put(card);
+
+                    }
 
                 }
-
             );
 
-            if (pendingArtwork) {
+            if (artworkRecord) {
 
-                state.artwork.set(pendingArtwork.id, pendingArtwork);
+                state.artwork.set(
+                    artworkRecord.id,
+                    artworkRecord
+                );
+
+                state.artworkURLs.set(
+                    artworkRecord.id,
+                    URL.createObjectURL(artworkRecord.blob)
+                );
 
             }
 
-            for (const item of cardsToSave) {
+            for (const card of cardsToSave) {
 
                 const index = state.cards.findIndex(
-
-                    existing => existing.id === item.id
-
+                    item => item.id === card.id
                 );
 
-                if (index >= 0) {
+                if (index === -1) {
 
-                    state.cards[index] = item;
+                    state.cards.push(card);
 
                 } else {
 
-                    state.cards.push(item);
+                    state.cards[index] = card;
 
                 }
 
             }
 
-            refreshArtworkURLs();
-
             clearPendingArtwork();
 
-            resetEditor();
+            state.editor.id = savedCard.id;
+            state.editor.familyId = savedCard.familyId;
+            state.editor.artworkId = savedCard.artworkId;
+            state.editor.effect = normalizeEffect(savedCard.effect);
 
-            renderAll();
+            $("editorHeading").textContent = "Edit Card";
 
-            toast(generateVariants
+            $("deleteCardButton").hidden = false;
 
-                ? `${cardsToSave.length} card blueprints saved.`
-
-                : "Card blueprint saved."
-
-            );
+            $("artworkLabel").textContent =
+                state.artwork.get(savedCard.artworkId)?.name
+                || "Saved artwork";
 
             try {
 
@@ -2614,57 +2824,48 @@
 
             }
 
-        } catch (error) {
+            renderAll();
 
-            console.error(error);
+            toast(
 
-            toast(error.message || "Card could not be saved.", "error");
+                generateVariants
 
-        } finally {
+                    ? `${cardsToSave.length} cards saved. Existing variants preserved.`
 
-            state.busy = false;
+                    : "Card saved successfully."
 
-            renderRollPage();
+            );
 
-        }
+        });
 
     }
 
 
-    async function deleteCard(id) {
+    // =====================================================
+    // STUDIO — DELETE
+    // =====================================================
 
-        if (state.busy || state.rolling) return;
+    async function deleteCard() {
+
+        const id = state.editor.id;
 
         const card = state.cards.find(item => item.id === id);
 
         if (!card) return;
 
-        const owned = state.collection.get(id)?.count || 0;
+        if (!confirm(
+            `Delete "${card.name}" (${finishOf(card.finish).name})?\n\n` +
+            "Owned copies and its roll history will also be removed."
+        )) return;
 
-        const confirmed = confirm(
+        await runExclusive(async () => {
 
-            `Delete "${card.name}" (${getFinish(card.finish).name})?\n\n` +
-
-            `This also removes ${owned} collected copies. ` +
-
-            `This cannot be undone.`
-
-        );
-
-        if (!confirmed) return;
-
-        state.busy = true;
-
-        try {
-
-            const nextStats = {
+            const stats = {
 
                 ...state.stats,
 
                 history: state.stats.history.filter(
-
                     entry => entry.cardId !== id
-
                 )
 
             };
@@ -2673,41 +2874,32 @@
 
                 ["cards", "collection", "meta"],
 
-                transaction => {
+                stores => {
 
-                    transaction.objectStore("cards").delete(id);
+                    stores.cards.delete(id);
+                    stores.collection.delete(id);
 
-                    transaction.objectStore("collection").delete(id);
-
-                    transaction.objectStore("meta").put({
-
+                    stores.meta.put({
                         key: "stats",
-
-                        value: nextStats
-
+                        value: stats
                     });
 
                 }
 
             );
 
-            state.cards = state.cards.filter(item => item.id !== id);
+            state.cards = state.cards.filter(
+                item => item.id !== id
+            );
 
             state.collection.delete(id);
-
-            state.stats = nextStats;
+            state.stats = stats;
 
             if (state.lastRoll?.cardId === id) {
 
                 state.lastRoll = null;
 
             }
-
-            if (state.editor.id === id) resetEditor();
-
-            renderAll();
-
-            toast("Card deleted.");
 
             try {
 
@@ -2719,147 +2911,145 @@
 
             }
 
-        } catch (error) {
+            resetEditor();
+            renderAll();
 
-            toast("Card could not be deleted.", "error");
+            toast("Card deleted.");
 
-        } finally {
-
-            state.busy = false;
-
-            renderRollPage();
-
-        }
+        });
 
     }
 
+
+    // =====================================================
+    // STUDIO — BLUEPRINT LIST
+    // =====================================================
 
     function renderBlueprints() {
 
-        const cards = filteredCards("studio");
+        const query = $("blueprintSearch")
+            .value.trim().toLowerCase();
 
-        const pool = buildPool();
+        const cards = [...state.cards]
 
-        $("blueprintCount").textContent =
+            .filter(card => [
 
-            `${number(state.cards.length)} blueprints`;
+                card.name,
+                card.title,
+                card.series,
+                card.form,
+                rarityOf(card.rarity).name,
+                finishOf(card.finish).name
 
-        if (!cards.length) {
+            ].join(" ").toLowerCase().includes(query))
 
-            $("blueprintList").innerHTML = emptyHTML(
+            .sort((a, b) =>
 
-                "No blueprints",
-
-                "Created cards will appear here."
+                (b.updatedAt || "").localeCompare(
+                    a.updatedAt || ""
+                )
 
             );
 
-            return;
+        $("blueprintCount").textContent =
+            `${cards.length}/${state.cards.length}`;
 
-        }
+        $("blueprintList").innerHTML = cards.length
 
-        $("blueprintList").innerHTML = cards.map(card => {
+            ? cards.map(card => {
 
-            const rarity = getRarity(card.rarity);
+                const rarity = rarityOf(card.rarity);
 
-            const finish = getFinish(card.finish);
+                const url = state.artworkURLs.get(card.artworkId);
 
-            const artwork = state.artworkURLs.get(card.artworkId);
+                return `
 
-            return `
+                    <div
+                        class="
+                            blueprint-item
+                            ${state.editor.id === card.id ? "selected" : ""}
+                        "
 
-                <div class="blueprint-row">
+                        data-edit-card="${escapeHTML(card.id)}"
 
-                    <div class="blueprint-thumbnail">
+                        role="button"
+                        tabindex="0"
+                    >
 
-                        ${artwork
+                        ${
+                            url
 
-                            ? `<img src="${escapeHTML(artwork)}" alt="">`
+                                ? `
+                                    <img
+                                        class="blueprint-thumbnail"
+                                        src="${escapeHTML(url)}"
+                                        alt=""
+                                        loading="lazy"
+                                    >
+                                `
 
-                            : "◇"}
+                                : `
+                                    <div class="
+                                        blueprint-thumbnail
+                                        blueprint-placeholder
+                                    ">✧</div>
+                                `
+                        }
 
-                    </div>
+                        <div class="blueprint-info">
 
-                    <div class="blueprint-info">
+                            <strong>
+                                ${escapeHTML(card.name)}
+                            </strong>
 
-                        <strong>${escapeHTML(card.name)}</strong>
+                            ${
+                                card.title
 
-                        <small>
+                                    ? `
+                                        <small>
+                                            ${escapeHTML(card.title)}
+                                        </small>
+                                    `
 
-                            ${escapeHTML(
+                                    : ""
+                            }
 
-                                [card.series, card.form]
+                            <small style="color:${rarity.color}">
 
-                                    .filter(Boolean)
+                                ${rarity.name}
+                                ·
+                                ${finishOf(card.finish).name}
 
-                                    .join(" · ")
+                                ${card.enabled ? "" : " · Disabled"}
 
-                            )}
+                            </small>
 
-                        </small>
-
-                        <small style="color:${rarity.color}">
-
-                            ${rarity.name} · ${finish.name}
-
-                        </small>
-
-                    </div>
-
-                    <div class="blueprint-odds">
-
-                        <strong>${odds(effectiveChance(card, pool))}</strong>
-
-                        <small>${card.enabled ? "Enabled" : "Disabled"}</small>
-
-                    </div>
-
-                    <div class="blueprint-actions">
-
-                        <button
-                            class="button secondary small"
-                            data-action="edit"
-                            data-id="${escapeHTML(card.id)}"
-                        >
-
-                            Edit
-
-                        </button>
-
-                        <button
-                            class="button secondary small"
-                            data-action="duplicate"
-                            data-id="${escapeHTML(card.id)}"
-                        >
-
-                            Duplicate
-
-                        </button>
+                        </div>
 
                         <button
-                            class="button danger small"
-                            data-action="delete"
-                            data-id="${escapeHTML(card.id)}"
-                        >
-
-                            Delete
-
-                        </button>
+                            class="duplicate-button"
+                            data-duplicate-card="${escapeHTML(card.id)}"
+                            title="Duplicate card"
+                            aria-label="Duplicate card"
+                        >▣</button>
 
                     </div>
 
-                </div>
+                `;
 
-            `;
+            }).join("")
 
-        }).join("");
+            : emptyState(
+                "No saved cards",
+                "Create your first card using the editor."
+            );
 
     }
 
 
-    /* =====================================================
-       BACKUP AND RESTORE
-    ===================================================== */
+    // =====================================================
+    // BACKUP UTILITIES
+    // =====================================================
 
     function blobToDataURL(blob) {
 
@@ -2877,55 +3067,42 @@
 
     }
 
+    async function dataURLToBlob(dataURL) {
 
-    function dataURLToBlob(dataURL) {
+        if (
+            typeof dataURL !== "string" ||
+            !dataURL.startsWith("data:image/")
+        ) {
 
-        const match = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/
-
-            .exec(dataURL);
-
-        if (!match) throw new Error("Invalid artwork data.");
-
-        const mime = match[1];
-
-        if (!CONFIG.supportedImageTypes.includes(mime)) {
-
-            throw new Error("Unsupported backup artwork type.");
+            throw new Error("Invalid artwork in backup.");
 
         }
 
-        const binary = atob(match[2]);
+        const response = await fetch(dataURL);
 
-        const bytes = new Uint8Array(binary.length);
+        const blob = await response.blob();
 
-        for (let i = 0; i < binary.length; i++) {
+        if (
+            !CONFIG.ALLOWED_IMAGE_TYPES.includes(blob.type) ||
+            blob.size > CONFIG.MAX_IMAGE_SIZE
+        ) {
 
-            bytes[i] = binary.charCodeAt(i);
-
-        }
-
-        if (bytes.length > CONFIG.maxArtworkSize) {
-
-            throw new Error("Backup artwork exceeds the size limit.");
+            throw new Error("Invalid or oversized backup artwork.");
 
         }
 
-        return new Blob([bytes], { type: mime });
+        return blob;
 
     }
 
 
+    // =====================================================
+    // EXPORT
+    // =====================================================
+
     async function exportArchive() {
 
-        if (state.busy || state.rolling) return;
-
-        state.busy = true;
-
-        $("exportButton").disabled = true;
-
-        $("exportButton").textContent = "Exporting...";
-
-        try {
+        await runExclusive(async () => {
 
             const artwork = [];
 
@@ -2937,7 +3114,7 @@
 
                     name: item.name,
 
-                    type: item.type,
+                    type: item.type || item.blob.type,
 
                     createdAt: item.createdAt,
 
@@ -2949,11 +3126,13 @@
 
             const backup = {
 
-                format: CONFIG.backupFormat,
+                format: CONFIG.BACKUP_FORMAT,
 
-                version: CONFIG.backupVersion,
+                version: CONFIG.BACKUP_VERSION,
 
-                exportedAt: now(),
+                appVersion: CONFIG.VERSION,
+
+                exportedAt: new Date().toISOString(),
 
                 cards: state.cards,
 
@@ -2977,439 +3156,220 @@
 
             const url = URL.createObjectURL(blob);
 
-            const anchor = document.createElement("a");
+            const link = document.createElement("a");
 
-            anchor.href = url;
+            link.href = url;
 
-            anchor.download =
+            link.download =
 
-                `anime-archive-${now().slice(0, 10)}.json`;
+                "anime-archive-" +
 
-            document.body.appendChild(anchor);
+                new Date().toISOString().slice(0, 10) +
 
-            anchor.click();
+                ".json";
 
-            anchor.remove();
+            document.body.append(link);
+
+            link.click();
+            link.remove();
 
             setTimeout(() => URL.revokeObjectURL(url), 3000);
 
             toast("Archive exported.");
 
-        } catch (error) {
-
-            console.error(error);
-
-            toast("Archive export failed.", "error");
-
-        } finally {
-
-            state.busy = false;
-
-            $("exportButton").disabled = false;
-
-            $("exportButton").textContent = "Export archive";
-
-        }
+        });
 
     }
 
 
-    function validID(value) {
-
-        return typeof value === "string" &&
-
-            /^[A-Za-z0-9_-]{1,128}$/.test(value);
-
-    }
-
-
-    function normalizeImportedCard(card) {
-
-        if (!validID(card.id) || !validID(card.artworkId)) {
-
-            throw new Error("Invalid card identifier.");
-
-        }
-
-        if (!RARITIES.some(item => item.id === card.rarity) ||
-
-            !FINISHES.some(item => item.id === card.finish)) {
-
-            throw new Error("Invalid rarity or finish in backup.");
-
-        }
-
-        const name = String(card.name || "").trim().slice(0, 80);
-
-        if (!name) throw new Error("Backup contains an unnamed card.");
-
-        return {
-
-            id: card.id,
-
-            familyId: validID(card.familyId)
-
-                ? card.familyId
-
-                : card.id,
-
-            name,
-
-            series: String(card.series || "").slice(0, 80),
-
-            form: String(card.form || "").slice(0, 80),
-
-            description: String(card.description || "").slice(0, 2000),
-
-            rarity: card.rarity,
-
-            finish: card.finish,
-
-            artworkId: card.artworkId,
-
-            artworkPosition: {
-
-                zoom: clamp(card.artworkPosition?.zoom, 100, 300, 100),
-
-                x: clamp(card.artworkPosition?.x, 0, 100, 50),
-
-                y: clamp(card.artworkPosition?.y, 0, 100, 50)
-
-            },
-
-            enabled: card.enabled !== false,
-
-            createdAt: String(card.createdAt || now()),
-
-            updatedAt: String(card.updatedAt || now())
-
-        };
-
-    }
-
+    // =====================================================
+    // IMPORT
+    // =====================================================
 
     async function importArchive(file) {
 
-        if (!file || state.busy || state.rolling) return;
+        if (!file) return;
 
-        state.busy = true;
+        if (!confirm(
+            "Importing this backup will replace the current archive.\n\n" +
+            "Continue?"
+        )) return;
 
-        try {
+        await runExclusive(async () => {
 
             const backup = JSON.parse(await file.text());
 
             if (
-
-                backup.format !== CONFIG.backupFormat ||
-
-                backup.version !== CONFIG.backupVersion ||
-
+                backup.format !== CONFIG.BACKUP_FORMAT ||
+                backup.version !== CONFIG.BACKUP_VERSION ||
                 !Array.isArray(backup.cards) ||
-
                 !Array.isArray(backup.artwork) ||
-
                 !Array.isArray(backup.collection)
-
             ) {
 
-                throw new Error("Invalid or incompatible archive backup.");
+                throw new Error("Invalid or unsupported archive backup.");
 
             }
 
-            const cards = backup.cards.map(normalizeImportedCard);
+            const cards = backup.cards.map(normalizeCard);
 
-            const cardIDs = new Set(cards.map(card => card.id));
+            const cardIds = new Set(cards.map(card => card.id));
 
-            if (cardIDs.size !== cards.length) {
+            if (cardIds.size !== cards.length) {
 
-                throw new Error("Duplicate card identifiers in backup.");
+                throw new Error("Backup contains duplicate card IDs.");
 
             }
 
             const artwork = [];
 
-            const artworkIDs = new Set();
-
             for (const item of backup.artwork) {
 
-                if (!validID(item.id) || artworkIDs.has(item.id)) {
-
-                    throw new Error("Invalid artwork identifier.");
-
-                }
-
-                const blob = dataURLToBlob(item.data);
-
-                await validateImage(blob);
-
-                artworkIDs.add(item.id);
+                const blob = await dataURLToBlob(
+                    item.data || item.dataURL || item.base64
+                );
 
                 artwork.push({
 
-                    id: item.id,
+                    id: String(item.id),
 
                     name: String(item.name || "Artwork"),
 
                     type: blob.type,
 
-                    blob,
+                    createdAt: item.createdAt,
 
-                    createdAt: String(item.createdAt || now())
+                    blob
 
                 });
+
+            }
+
+            const artworkIds = new Set(
+                artwork.map(item => item.id)
+            );
+
+            if (artworkIds.size !== artwork.length) {
+
+                throw new Error("Backup contains duplicate artwork IDs.");
 
             }
 
             for (const card of cards) {
 
-                if (!artworkIDs.has(card.artworkId)) {
+                if (
+                    card.artworkId &&
+                    !artworkIds.has(card.artworkId)
+                ) {
 
-                    throw new Error("Backup contains missing artwork.");
+                    throw new Error(
+                        `Missing artwork for ${card.name}.`
+                    );
 
                 }
 
             }
 
-            const collection = [];
+            const collection = backup.collection
 
-            const collectionIDs = new Set();
+                .filter(item =>
+                    cardIds.has(item.cardId) &&
+                    Number.isSafeInteger(item.count) &&
+                    item.count > 0
+                )
 
-            for (const item of backup.collection) {
-
-                if (!cardIDs.has(item.cardId)) continue;
-
-                if (collectionIDs.has(item.cardId)) {
-
-                    throw new Error("Duplicate collection record.");
-
-                }
-
-                const count = Number(item.count);
-
-                if (!Number.isSafeInteger(count) || count < 1) {
-
-                    throw new Error("Invalid collection quantity.");
-
-                }
-
-                collectionIDs.add(item.cardId);
-
-                collection.push({
-
-                    cardId: item.cardId,
-
-                    count,
-
-                    firstAcquired: String(item.firstAcquired || now()),
-
-                    lastAcquired: String(item.lastAcquired || now()),
-
-                    firstProbability: clamp(
-
-                        item.firstProbability, 0, 100, 0
-
-                    ),
-
-                    lastProbability: clamp(
-
-                        item.lastProbability, 0, 100, 0
-
-                    )
-
-                });
-
-            }
-
-            const totalOwned = collection.reduce(
-
-                (sum, item) => sum + item.count,
-
-                0
-
-            );
-
-            if (!Number.isSafeInteger(totalOwned)) {
-
-                throw new Error("Invalid total collection quantity.");
-
-            }
-
-            const importedRolls = Number(backup.stats?.totalRolls);
+                .map(item => ({ ...item }));
 
             const stats = {
 
-                totalRolls: Math.max(
-
-                    totalOwned,
-
-                    Number.isSafeInteger(importedRolls)
-
-                        ? importedRolls
-
-                        : 0
-
-                ),
-
-                createdAt: String(backup.stats?.createdAt || now()),
-
-                history: Array.isArray(backup.stats?.history)
-
-                    ? backup.stats.history
-
-                        .filter(item => item && cardIDs.has(item.cardId))
-
-                        .slice(0, CONFIG.maxHistory)
-
-                        .map(item => ({
-
-                            id: uid(),
-
-                            cardId: item.cardId,
-
-                            name: String(item.name || "").slice(0, 80),
-
-                            rarity: getRarity(item.rarity).id,
-
-                            finish: getFinish(item.finish).id,
-
-                            probability: clamp(item.probability, 0, 100, 0),
-
-                            count: clamp(item.count, 1, Number.MAX_SAFE_INTEGER, 1),
-
-                            isNew: Boolean(item.isNew),
-
-                            timestamp: String(item.timestamp || now())
-
-                        }))
-
-                    : []
+                ...clone(DEFAULT_STATS),
+                ...(backup.stats || {})
 
             };
 
-            const confirmed = confirm(
-
-                `Import ${cards.length} card blueprints?\n\n` +
-
-                "This replaces your entire current archive. " +
-
-                "Export a backup first if you want to preserve it."
-
+            stats.totalRolls = Math.max(
+                0,
+                Number(stats.totalRolls) || 0
             );
 
-            if (!confirmed) return;
+            stats.history = Array.isArray(stats.history)
+
+                ? stats.history
+                    .filter(item => cardIds.has(item.cardId))
+                    .slice(0, CONFIG.HISTORY_LIMIT)
+
+                : [];
 
             await dbWrite(
 
                 ["cards", "artwork", "collection", "meta"],
 
-                transaction => {
+                stores => {
 
-                    for (const name of [
-
-                        "cards", "artwork", "collection", "meta"
-
-                    ]) {
-
-                        transaction.objectStore(name).clear();
-
+                    for (const store of Object.values(stores)) {
+                        store.clear();
                     }
 
-                    cards.forEach(item =>
+                    for (const card of cards) {
+                        stores.cards.put(card);
+                    }
 
-                        transaction.objectStore("cards").put(item)
+                    for (const item of artwork) {
+                        stores.artwork.put(item);
+                    }
 
-                    );
+                    for (const item of collection) {
+                        stores.collection.put(item);
+                    }
 
-                    artwork.forEach(item =>
-
-                        transaction.objectStore("artwork").put(item)
-
-                    );
-
-                    collection.forEach(item =>
-
-                        transaction.objectStore("collection").put(item)
-
-                    );
-
-                    transaction.objectStore("meta").put({
-
+                    stores.meta.put({
                         key: "stats",
-
                         value: stats
-
                     });
 
                 }
 
             );
 
-            for (const url of state.artworkURLs.values()) {
+            state.settings = normalizeSettings(
+                backup.settings || {}
+            );
 
-                URL.revokeObjectURL(url);
-
-            }
-
-            state.artworkURLs.clear();
-
-            state.settings = normalizeSettings(backup.settings);
+            saveSettings();
+            applySettings();
 
             state.lastRoll = null;
 
             await loadDatabase();
 
-            saveSettings();
-
             resetEditor();
-
             renderAll();
 
             toast("Archive imported successfully.");
 
-        } catch (error) {
-
-            console.error(error);
-
-            toast(error.message || "Import failed.", "error");
-
-        } finally {
-
-            state.busy = false;
-
-            $("importInput").value = "";
-
-            renderRollPage();
-
-        }
+        });
 
     }
 
 
-    /* =====================================================
-       RESET FUNCTIONS
-    ===================================================== */
+    // =====================================================
+    // RESET
+    // =====================================================
 
     async function resetProgress() {
 
-        if (state.busy || state.rolling) return;
-
         if (!confirm(
-
-            "Reset all collection progress and roll statistics?\n\n" +
-
-            "Your card blueprints and artwork will be preserved."
-
+            "Reset all collection progress and roll history?\n\n" +
+            "Created cards and artwork will be preserved."
         )) return;
 
-        state.busy = true;
-
-        try {
+        await runExclusive(async () => {
 
             const stats = {
 
                 ...clone(DEFAULT_STATS),
 
-                createdAt: now()
+                createdAt: new Date().toISOString()
 
             };
 
@@ -3417,16 +3377,13 @@
 
                 ["collection", "meta"],
 
-                transaction => {
+                stores => {
 
-                    transaction.objectStore("collection").clear();
+                    stores.collection.clear();
 
-                    transaction.objectStore("meta").put({
-
+                    stores.meta.put({
                         key: "stats",
-
                         value: stats
-
                     });
 
                 }
@@ -3436,112 +3393,106 @@
             state.collection.clear();
 
             state.stats = stats;
-
             state.lastRoll = null;
 
             renderAll();
 
             toast("Collection progress reset.");
 
-        } catch {
-
-            toast("Reset failed.", "error");
-
-        } finally {
-
-            state.busy = false;
-
-            renderRollPage();
-
-        }
+        });
 
     }
 
-
     async function resetArchive() {
 
-        if (state.busy || state.rolling) return;
-
         const confirmation = prompt(
-
             "This permanently deletes all cards, artwork and progress.\n\n" +
-
-            "Type DELETE to confirm."
-
+            'Type DELETE to confirm.'
         );
 
         if (confirmation !== "DELETE") return;
 
-        state.busy = true;
-
-        try {
+        await runExclusive(async () => {
 
             await dbWrite(
 
                 ["cards", "artwork", "collection", "meta"],
 
-                transaction => {
+                stores => {
 
-                    for (const name of [
-
-                        "cards", "artwork", "collection", "meta"
-
-                    ]) {
-
-                        transaction.objectStore(name).clear();
-
+                    for (const store of Object.values(stores)) {
+                        store.clear();
                     }
 
                 }
 
             );
 
-            state.cards = [];
-
-            state.collection.clear();
-
-            state.artwork.clear();
-
-            state.stats = {
-
-                ...clone(DEFAULT_STATS),
-
-                createdAt: now()
-
-            };
-
             state.lastRoll = null;
 
-            refreshArtworkURLs();
+            await loadDatabase();
 
             resetEditor();
-
             renderAll();
 
-            toast("Archive erased.");
+            toast("Archive deleted.");
 
-        } catch {
-
-            toast("Archive could not be erased.", "error");
-
-        } finally {
-
-            state.busy = false;
-
-            renderRollPage();
-
-        }
+        });
 
     }
 
 
-    /* =====================================================
-       STORAGE AND REFERENCES
-    ===================================================== */
+    // =====================================================
+    // SETTINGS PAGE
+    // =====================================================
 
-    async function updateStorageInformation() {
+    function renderProbabilityReferences() {
 
-        const bytes = [...state.artwork.values()].reduce(
+        $("rarityReference").innerHTML = RARITIES.map(
+
+            rarity => `
+
+                <div class="reference-row">
+
+                    <span style="color:${rarity.color}">
+
+                        ${rarity.symbol} ${rarity.name}
+
+                    </span>
+
+                    <strong>${formatChance(rarity.chance)}</strong>
+
+                </div>
+
+            `
+
+        ).join("");
+
+        $("finishReference").innerHTML = FINISHES.map(
+
+            finish => `
+
+                <div class="reference-row">
+
+                    <span style="color:${finish.color}">
+
+                        ${finish.symbol} ${finish.name}
+
+                    </span>
+
+                    <strong>${formatChance(finish.chance)}</strong>
+
+                </div>
+
+            `
+
+        ).join("");
+
+    }
+
+    function updateStorageInformation() {
+
+        const size = [...state.artwork.values()].reduce(
 
             (sum, item) => sum + (item.blob?.size || 0),
 
@@ -3549,77 +3500,48 @@
 
         );
 
-        let information =
+        $("storageInformation").innerHTML = `
 
-            `${number(state.artwork.size)} stored images · ` +
+            Saved cards: ${formatNumber(state.cards.length)}<br>
 
-            `${(bytes / 1024 / 1024).toFixed(2)} MB artwork`;
+            Artwork files: ${formatNumber(state.artwork.size)}<br>
 
-        try {
+            Artwork size: ${formatBytes(size)}<br>
 
-            if (navigator.storage?.estimate) {
+            Storage: IndexedDB / Local browser
 
-                const estimate = await navigator.storage.estimate();
-
-                if (estimate.quota) {
-
-                    information +=
-
-                        ` · ${(estimate.usage / 1024 / 1024).toFixed(2)}` +
-
-                        " MB origin storage used";
-
-                }
-
-            }
-
-        } catch {
-
-            // Storage estimates are optional.
-
-        }
-
-        $("storageInformation").textContent = information;
+        `;
 
     }
 
 
-    function renderProbabilityReferences() {
+    // =====================================================
+    // NAVIGATION / RENDERING
+    // =====================================================
 
-        const render = items => items.map(item => `
+    const PAGE_NAMES = {
 
-            <div class="reference-row">
+        roll: "Roll",
+        collection: "Collection",
+        index: "Card Index",
+        studio: "Card Studio",
+        settings: "Settings"
 
-                <span style="color:${item.color}">${item.name}</span>
-
-                <strong>${percentage(item.chance)}</strong>
-
-            </div>
-
-        `).join("");
-
-        $("rarityReference").innerHTML =
-
-            `<h4>Rarity tiers</h4>` + render(RARITIES);
-
-        $("finishReference").innerHTML =
-
-            `<h4>Card finishes</h4>` + render(FINISHES);
-
-    }
-
-
-    /* =====================================================
-       NAVIGATION AND NOTIFICATIONS
-    ===================================================== */
+    };
 
     function navigate(page) {
 
-        if (!$(`page-${page}`)) return;
+        if (!PAGE_NAMES[page]) return;
+
+        const oldPage = $(`page-${state.page}`);
+
+        if (oldPage) {
+            unmountEffects(oldPage);
+        }
 
         state.page = page;
 
-        $$(".page").forEach(element => {
+        document.querySelectorAll(".page").forEach(element => {
 
             element.classList.toggle(
 
@@ -3631,7 +3553,7 @@
 
         });
 
-        $$(".nav-button").forEach(button => {
+        document.querySelectorAll(".nav-button").forEach(button => {
 
             button.classList.toggle(
 
@@ -3643,61 +3565,67 @@
 
         });
 
-        const titles = {
+        $("pageTitle").textContent = PAGE_NAMES[page];
 
-            roll: "Roll",
+        renderCurrentPage();
 
-            collection: "Collection",
+    }
 
-            index: "Index",
+    function renderCurrentPage() {
 
-            studio: "Card Studio",
+        switch (state.page) {
 
-            settings: "Settings"
+            case "roll":
 
-        };
+                renderRollPage();
+                break;
 
-        $("pageTitle").textContent = titles[page];
+            case "collection":
 
-        if (page === "collection") renderCollection();
+                renderLibrary("collection");
+                break;
 
-        if (page === "index") renderIndex();
+            case "index":
 
-        if (page === "studio") renderBlueprints();
+                renderLibrary("index");
+                break;
 
-        if (page === "settings") updateStorageInformation();
+            case "studio":
+
+                updatePreview();
+                renderBlueprints();
+                break;
+
+            case "settings":
+
+                applySettings();
+                updateStorageInformation();
+                break;
+
+        }
+
+    }
+
+    function renderAll() {
+
+        renderStatistics();
+
+        refreshSeriesOptions();
+
+        renderCurrentPage();
+
+        updateActionState();
 
     }
 
 
-    function toast(message, type = "success") {
-
-        const element = document.createElement("div");
-
-        element.className = `toast toast-${type}`;
-
-        element.textContent = message;
-
-        $("toastContainer").appendChild(element);
-
-        setTimeout(() => {
-
-            element.classList.add("toast-out");
-
-            setTimeout(() => element.remove(), 200);
-
-        }, 3500);
-
-    }
-
-
-    /* =====================================================
-       EVENT LISTENERS
-    ===================================================== */
+    // =====================================================
+    // EVENT BINDINGS
+    // =====================================================
 
     function bindEvents() {
 
-        $$(".nav-button").forEach(button => {
+        document.querySelectorAll(".nav-button").forEach(button => {
 
             button.addEventListener("click", () => {
 
@@ -3709,22 +3637,6 @@
 
         $("rollButton").addEventListener("click", rollCard);
 
-        $("quickCreateButton").addEventListener("click", () => {
-
-            if (state.busy || state.rolling) return;
-
-            resetEditor();
-
-            navigate("studio");
-
-        });
-
-        $("newCardButton").addEventListener("click", () => {
-
-            if (!state.busy) resetEditor();
-
-        });
-
         $("cardForm").addEventListener("submit", event => {
 
             event.preventDefault();
@@ -3733,17 +3645,30 @@
 
         });
 
-        $("cardForm").addEventListener("input", updatePreview);
+        $("cardForm").addEventListener("input", event => {
 
-        $("generateVariantsButton").addEventListener("click", () => {
+            if (
+                event.target.id === "artworkInput" ||
+                event.target.id === "cardEffect" ||
+                event.target.closest("#effectSettings")
+            ) return;
 
-            saveCard(true);
+            updatePreview();
 
         });
 
-        $("deleteCardButton").addEventListener("click", () => {
+        $("cardEffect").addEventListener("change", () => {
 
-            if (state.editor.id) deleteCard(state.editor.id);
+            state.editor.effect = {
+
+                ...clone(DEFAULT_EFFECT),
+
+                id: $("cardEffect").value
+
+            };
+
+            renderEffectControls();
+            updatePreview();
 
         });
 
@@ -3754,228 +3679,285 @@
         });
 
         $("removeArtworkButton").addEventListener(
-
             "click",
-
             removeArtwork
-
         );
 
-        $("resetPositionButton").addEventListener("click", () => {
+        $("newCardButton").addEventListener("click", () => {
 
-            $("artworkZoom").value = 100;
-
-            $("artworkX").value = 50;
-
-            $("artworkY").value = 50;
-
-            updatePreview();
-
-        });
-
-        const uploadZone = $("uploadZone");
-
-        ["dragenter", "dragover"].forEach(name => {
-
-            uploadZone.addEventListener(name, event => {
-
-                event.preventDefault();
-
-                uploadZone.classList.add("dragging");
-
-            });
-
-        });
-
-        ["dragleave", "drop"].forEach(name => {
-
-            uploadZone.addEventListener(name, event => {
-
-                event.preventDefault();
-
-                uploadZone.classList.remove("dragging");
-
-            });
-
-        });
-
-        uploadZone.addEventListener("drop", event => {
-
-            handleArtwork(event.dataTransfer.files[0]);
-
-        });
-
-        document.addEventListener("click", event => {
-
-            const button = event.target.closest("[data-action]");
-
-            if (!button || button.disabled) return;
-
-            const { action, id } = button.dataset;
-
-            if (action === "view") openCardDetails(id);
-
-            if (action === "edit") editCard(id);
-
-            if (action === "duplicate") editCard(id, true);
-
-            if (action === "delete") deleteCard(id);
-
-            if (action === "create") {
-
-                if (state.busy || state.rolling) return;
-
+            if (!state.busy && !state.rolling) {
                 resetEditor();
+            }
 
-                navigate("studio");
+        });
+
+        $("generateVariantsButton").addEventListener("click", () => {
+
+            saveCard(true);
+
+        });
+
+        $("deleteCardButton").addEventListener(
+            "click",
+            deleteCard
+        );
+
+        $("blueprintSearch").addEventListener(
+            "input",
+            renderBlueprints
+        );
+
+        $("blueprintList").addEventListener("click", event => {
+
+            const duplicate = event.target.closest(
+                "[data-duplicate-card]"
+            );
+
+            if (duplicate) {
+
+                editCard(duplicate.dataset.duplicateCard, true);
+                return;
+
+            }
+
+            const item = event.target.closest("[data-edit-card]");
+
+            if (item) {
+
+                editCard(item.dataset.editCard);
 
             }
 
         });
 
-        $("closeCardModal").addEventListener("click", () => {
+        $("blueprintList").addEventListener("keydown", event => {
 
-            $("cardModal").close();
+            if (
+                event.target.matches("[data-edit-card]") &&
+                ["Enter", " "].includes(event.key)
+            ) {
 
-        });
+                event.preventDefault();
 
-        $("cardModal").addEventListener("click", event => {
-
-            if (event.target === $("cardModal")) {
-
-                $("cardModal").close();
+                editCard(event.target.dataset.editCard);
 
             }
 
         });
 
-        document.addEventListener("keydown", event => {
+        for (const type of ["collection", "index"]) {
 
-            if (event.code !== "Space" || event.repeat) return;
+            $(`${type}Grid`).addEventListener("click", event => {
 
-            if (state.page !== "roll" || $("cardModal").open) return;
+                const tile = event.target.closest(
+                    "[data-open-card]"
+                );
 
-            if (event.target.closest(
+                if (tile) {
 
-                "input, textarea, select, button, [contenteditable]"
+                    openCardDetails(tile.dataset.openCard);
 
-            )) return;
+                }
 
-            event.preventDefault();
+            });
 
-            rollCard();
+        }
 
-        });
+        $("rollCardDisplay").addEventListener("click", () => {
 
-        $("settingAnimations").addEventListener("change", event => {
+            if (state.lastRoll && !state.rolling) {
 
-            state.settings.animations = event.target.checked;
+                openCardDetails(state.lastRoll.cardId);
 
-            saveSettings();
-
-        });
-
-        $("settingReveal").addEventListener("change", event => {
-
-            state.settings.revealAnimation = event.target.checked;
-
-            saveSettings();
+            }
 
         });
 
-        $("settingHideUndiscovered").addEventListener("change", event => {
+        $("closeDialogButton").addEventListener("click", () => {
 
-            state.settings.hideUndiscovered = event.target.checked;
-
-            saveSettings();
+            $("cardDialog").close();
 
         });
 
-        $("settingCardSize").addEventListener("change", event => {
+        $("cardDialog").addEventListener("click", event => {
 
-            state.settings.cardSize = event.target.value;
+            if (event.target === $("cardDialog")) {
 
-            saveSettings();
+                const rect = $("cardDialog").getBoundingClientRect();
+
+                if (
+                    event.clientX < rect.left ||
+                    event.clientX > rect.right ||
+                    event.clientY < rect.top ||
+                    event.clientY > rect.bottom
+                ) {
+
+                    $("cardDialog").close();
+
+                }
+
+            }
 
         });
 
-        $("exportButton").addEventListener("click", exportArchive);
+        $("cardDialog").addEventListener("close", () => {
+
+            unmountEffects($("dialogContent"));
+
+            $("dialogContent").innerHTML = "";
+
+        });
+
+        const settingBindings = {
+
+            settingAnimations: "animations",
+            settingReveal: "revealAnimation",
+            settingHide: "hideUndiscovered",
+            settingCardSize: "cardSize"
+
+        };
+
+        for (const [id, key] of Object.entries(settingBindings)) {
+
+            $(id).addEventListener("change", event => {
+
+                state.settings[key] =
+
+                    event.target.type === "checkbox"
+
+                        ? event.target.checked
+
+                        : event.target.value;
+
+                if (!state.settings.animations) {
+
+                    unmountEffects(document.body);
+
+                }
+
+                saveSettings();
+                applySettings();
+                renderAll();
+
+            });
+
+        }
+
+        $("exportButton").addEventListener(
+            "click",
+            exportArchive
+        );
 
         $("importButton").addEventListener("click", () => {
 
-            if (!state.busy && !state.rolling) $("importInput").click();
+            $("importInput").click();
 
         });
 
         $("importInput").addEventListener("change", event => {
 
-            importArchive(event.target.files[0]);
+            const file = event.target.files[0];
+
+            event.target.value = "";
+
+            importArchive(file);
 
         });
 
-        $("resetProgressButton").addEventListener("click", resetProgress);
+        $("resetProgressButton").addEventListener(
+            "click",
+            resetProgress
+        );
 
-        $("resetArchiveButton").addEventListener("click", resetArchive);
+        $("resetArchiveButton").addEventListener(
+            "click",
+            resetArchive
+        );
+
+        window.addEventListener("archive-effects-ready", () => {
+
+            populateEffectSelect();
+            renderEffectControls();
+
+            renderCurrentPage();
+
+        });
+
+        window.addEventListener("beforeunload", () => {
+
+            unmountEffects(document.body);
+
+            for (const url of state.artworkURLs.values()) {
+
+                URL.revokeObjectURL(url);
+
+            }
+
+            if (state.editor.pendingURL) {
+
+                URL.revokeObjectURL(state.editor.pendingURL);
+
+            }
+
+        });
 
     }
 
 
-    /* =====================================================
-       INITIALIZATION
-    ===================================================== */
+    // =====================================================
+    // INITIALIZATION
+    // =====================================================
 
     async function initialize() {
 
         try {
 
+            loadSettings();
+
             state.db = await openDatabase();
 
             await loadDatabase();
 
-            loadSettings();
-
             populateEditorSelects();
 
             buildFilterBar("collection");
-
             buildFilterBar("index");
-
-            buildFilterBar("studio");
 
             bindEvents();
 
-            resetEditor();
+            applySettings();
 
             renderProbabilityReferences();
 
-            renderAll();
+            resetEditor();
 
             navigate("roll");
+
+            renderAll();
 
         } catch (error) {
 
             console.error(error);
 
+            $("rollButton").disabled = true;
+
             $("rollResult").innerHTML = `
 
-                <h3>Archive could not be opened</h3>
+                <strong>Archive could not be loaded.</strong>
 
-                <p>
-
-                    Local browser storage is unavailable.
-
-                    Try opening the game through a local web server.
-
-                </p>
+                <span>${escapeHTML(error.message)}</span>
 
             `;
 
-            toast("Unable to initialize local storage.", "error");
+            toast(
+                "Unable to initialize the local archive.",
+                "error"
+            );
 
         }
 
     }
 
-    document.addEventListener("DOMContentLoaded", initialize);
+    initialize();
 
 })();
