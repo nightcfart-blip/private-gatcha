@@ -1245,9 +1245,77 @@
                                 : ""
                         }
 
-                        <div class="card-ornamental-divider">
-                            ${finish.symbol}
-                        </div>
+                      <div class="card-ornamental-divider">
+
+    <svg
+        class="card-divider-engraving"
+        viewBox="0 0 80 24"
+        aria-hidden="true"
+    >
+
+        <!-- Left ornamental flourish -->
+
+        <path
+            d="
+                M0 12
+                C10 12 14 3 24 5
+                C30 6 32 12 40 12
+                C30 12 26 20 18 18
+                C12 17 10 12 0 12
+            "
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+        />
+
+        <!-- Right ornamental flourish -->
+
+        <path
+            d="
+                M80 12
+                C70 12 66 3 56 5
+                C50 6 48 12 40 12
+                C50 12 54 20 62 18
+                C68 17 70 12 80 12
+            "
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+        />
+
+        <!-- Central engraved diamond -->
+
+        <path
+            d="M40 4 L46 12 L40 20 L34 12 Z"
+            fill="currentColor"
+        />
+
+        <!-- Inner diamond -->
+
+        <path
+            d="M40 8 L43 12 L40 16 L37 12 Z"
+            fill="#141218"
+        />
+
+        <!-- Small decorative accents -->
+
+        <circle
+            cx="27"
+            cy="12"
+            r="1.3"
+            fill="currentColor"
+        />
+
+        <circle
+            cx="53"
+            cy="12"
+            r="1.3"
+            fill="currentColor"
+        />
+
+    </svg>
+
+</div>
 
                         <div class="card-edition">
 
