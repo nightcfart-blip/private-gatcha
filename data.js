@@ -1,168 +1,319 @@
-"use strict";
 
 window.ARCHIVE_DATA = (() => {
+
+    "use strict";
+
+    // =====================================================
+    // APPLICATION CONFIGURATION
+    // =====================================================
+
+    const CONFIG = {
+
+        APP_NAME: "Anime Archive",
+        VERSION: "1.1.0",
+
+        DB_NAME: "anime_archive_database",
+        DB_VERSION: 1,
+
+        SETTINGS_KEY: "anime_archive_settings_v1",
+
+        BACKUP_FORMAT: "anime-archive-backup",
+        BACKUP_VERSION: 1,
+
+        MAX_IMAGE_SIZE: 25 * 1024 * 1024,
+
+        ALLOWED_IMAGE_TYPES: [
+            "image/png",
+            "image/jpeg",
+            "image/webp",
+            "image/gif",
+            "image/avif"
+        ],
+
+        HISTORY_LIMIT: 100,
+        RECENT_LIMIT: 8,
+
+        REVEAL_DURATION: 450
+
+    };
+
+
+    // =====================================================
+    // RARITIES
+    // =====================================================
 
     const RARITIES = [
 
         {
             id: "common",
             name: "Common",
-            chance: 45,
             rank: 1,
-            color: "#a4a9b4",
-            glow: "rgba(164,169,180,0.35)"
+            chance: 45,
+
+            color: "#b6b8b4",
+            dark: "#414641",
+            light: "#e3e5df",
+            glow: "rgba(182,184,180,0.25)",
+
+            symbol: "◆",
+            ornaments: 1,
+            roman: "I"
         },
 
         {
             id: "uncommon",
             name: "Uncommon",
-            chance: 28,
             rank: 2,
-            color: "#52d68a",
-            glow: "rgba(82,214,138,0.4)"
+            chance: 28,
+
+            color: "#83b68b",
+            dark: "#274b36",
+            light: "#c7e8ba",
+            glow: "rgba(131,182,139,0.30)",
+
+            symbol: "✦",
+            ornaments: 2,
+            roman: "II"
         },
 
         {
             id: "rare",
             name: "Rare",
-            chance: 15,
             rank: 3,
-            color: "#579aff",
-            glow: "rgba(87,154,255,0.45)"
+            chance: 15,
+
+            color: "#719ed9",
+            dark: "#263b68",
+            light: "#c1dcff",
+            glow: "rgba(113,158,217,0.35)",
+
+            symbol: "✧",
+            ornaments: 3,
+            roman: "III"
         },
 
         {
             id: "epic",
             name: "Epic",
-            chance: 8,
             rank: 4,
-            color: "#b27aff",
-            glow: "rgba(178,122,255,0.5)"
+            chance: 8,
+
+            color: "#ad85d5",
+            dark: "#482761",
+            light: "#e6c8ff",
+            glow: "rgba(173,133,213,0.40)",
+
+            symbol: "❖",
+            ornaments: 4,
+            roman: "IV"
         },
 
         {
             id: "legendary",
             name: "Legendary",
-            chance: 3,
             rank: 5,
-            color: "#ffc65c",
-            glow: "rgba(255,198,92,0.55)"
+            chance: 3,
+
+            color: "#d7b36c",
+            dark: "#705023",
+            light: "#fff0bc",
+            glow: "rgba(215,179,108,0.45)",
+
+            symbol: "✷",
+            ornaments: 5,
+            roman: "V"
         },
 
         {
             id: "mythical",
             name: "Mythical",
-            chance: 0.8,
             rank: 6,
-            color: "#ff657c",
-            glow: "rgba(255,101,124,0.6)"
+            chance: 0.8,
+
+            color: "#d56d80",
+            dark: "#702c40",
+            light: "#ffc6d1",
+            glow: "rgba(213,109,128,0.45)",
+
+            symbol: "✵",
+            ornaments: 6,
+            roman: "VI"
         },
 
         {
             id: "divine",
             name: "Divine",
-            chance: 0.18,
             rank: 7,
-            color: "#79f5ff",
-            glow: "rgba(121,245,255,0.65)"
+            chance: 0.18,
+
+            color: "#e9dfb6",
+            dark: "#77683d",
+            light: "#fffdf0",
+            glow: "rgba(255,239,188,0.55)",
+
+            symbol: "✺",
+            ornaments: 7,
+            roman: "VII"
         },
 
         {
             id: "secret",
             name: "Secret",
-            chance: 0.02,
             rank: 8,
-            color: "#ff9ee8",
-            glow: "rgba(255,158,232,0.75)"
+            chance: 0.02,
+
+            color: "#d9b2ed",
+            dark: "#30213f",
+            light: "#fff0ff",
+            glow: "rgba(217,178,237,0.60)",
+
+            symbol: "✴",
+            ornaments: 8,
+            roman: "VIII"
         }
 
     ];
 
+
+    // =====================================================
+    // FINISHES
+    // =====================================================
 
     const FINISHES = [
 
         {
             id: "normal",
             name: "Normal",
-            chance: 80,
             rank: 1,
-            color: "#a4a9b4",
+            chance: 80,
+
+            color: "#c2c0b7",
+            symbol: "◆",
 
             description:
-                "Original artwork with a clean frame. " +
-                "The standard version of a collectible card."
+                "A traditional ornamental collector's card."
         },
 
         {
             id: "foil",
             name: "Foil",
-            chance: 14,
             rank: 2,
-            color: "#d8e5ef",
+            chance: 14,
+
+            color: "#d7dce2",
+            symbol: "◈",
 
             description:
-                "A metallic silver surface with moving " +
-                "reflective highlights across the artwork."
+                "Brushed silver metal, engraved details and metallic reflections."
         },
 
         {
             id: "holographic",
             name: "Holographic",
-            chance: 4.5,
             rank: 3,
-            color: "#b1a1ff",
+            chance: 4.5,
+
+            color: "#b8d8ec",
+            symbol: "✧",
 
             description:
-                "Iridescent colors and shifting reflections " +
-                "layered over the original artwork."
+                "Translucent iridescence and holographic color reflections."
         },
 
         {
             id: "golden",
             name: "Golden",
-            chance: 1.2,
             rank: 4,
-            color: "#ffcf65",
+            chance: 1.2,
+
+            color: "#e5c16c",
+            symbol: "✷",
 
             description:
-                "A gold-plated frame, warm metallic reflections " +
-                "and subtle golden particles."
+                "Gold-plated ornamentation and polished gilded surfaces."
         },
 
         {
             id: "prismatic",
             name: "Prismatic",
-            chance: 0.28,
             rank: 5,
-            color: "#f2a8ff",
+            chance: 0.28,
+
+            color: "#e1b9ff",
+            symbol: "❖",
 
             description:
-                "A vivid spectrum of animated rainbow colors, " +
-                "refractions and shimmering particles."
+                "Multicolored crystalline refractions and jewel-like details."
         },
 
         {
             id: "animated",
             name: "Animated",
-            chance: 0.02,
             rank: 6,
-            color: "#ce9aff",
+            chance: 0.02,
+
+            color: "#c5b4ed",
+            symbol: "✴",
 
             description:
-                "Animated aura, floating particles, pulsing light " +
-                "and moving artwork effects. Uploaded GIF or " +
-                "animated WebP artwork retains its animation."
+                "An ornate special edition prepared for custom animation effects."
         }
 
     ];
 
 
+    // =====================================================
+    // ANIMATION EFFECTS
+    // =====================================================
+    //
+    // The future effects.js module will supply the actual
+    // effect catalogue and rendering implementations.
+    //
+    // Effect settings are stored independently per card.
+    //
+    // =====================================================
+
+    const DEFAULT_EFFECT = {
+
+        id: "none",
+
+        settings: {
+
+            intensity: 1,
+            speed: 1,
+            density: 1,
+            scale: 1,
+
+            primaryColor: null,
+            secondaryColor: null,
+
+            seed: null
+
+        }
+
+    };
+
+    const EFFECTS = [
+
+        {
+            id: "none",
+            name: "None",
+            category: "General",
+            description: "No animation effect.",
+            controls: []
+        }
+
+    ];
+
+
+    // =====================================================
+    // DEFAULT SETTINGS
+    // =====================================================
+
     const DEFAULT_SETTINGS = {
 
         animations: true,
-
         revealAnimation: true,
-
         hideUndiscovered: true,
 
         cardSize: "medium"
@@ -170,33 +321,35 @@ window.ARCHIVE_DATA = (() => {
     };
 
 
+    // =====================================================
+    // DEFAULT STATISTICS
+    // =====================================================
+
     const DEFAULT_STATS = {
 
         totalRolls: 0,
-
         history: [],
-
         createdAt: null
 
     };
 
 
+    // =====================================================
+    // DEFAULT CARD
+    // =====================================================
+
     const DEFAULT_CARD = {
 
         id: null,
-
         familyId: null,
 
         name: "",
-
+        title: "",
         series: "",
-
         form: "",
-
         description: "",
 
         rarity: "common",
-
         finish: "normal",
 
         artworkId: null,
@@ -204,111 +357,45 @@ window.ARCHIVE_DATA = (() => {
         artworkPosition: {
 
             zoom: 100,
-
             x: 50,
-
             y: 50
 
         },
 
+        effect: DEFAULT_EFFECT,
+
         enabled: true,
 
         createdAt: null,
-
         updatedAt: null
 
     };
 
 
-    const CONFIG = {
-
-        appName: "Anime Archive",
-
-        version: "1.0.0",
-
-        databaseName: "anime_archive_database",
-
-        databaseVersion: 1,
-
-        settingsKey: "anime_archive_settings_v1",
-
-        backupFormat: "anime-archive-backup",
-
-        backupVersion: 1,
-
-        maxArtworkSize: 25 * 1024 * 1024,
-
-        maxHistory: 100,
-
-        recentRollLimit: 8,
-
-        revealDuration: 450,
-
-        supportedImageTypes: [
-
-            "image/png",
-
-            "image/jpeg",
-
-            "image/webp",
-
-            "image/gif",
-
-            "image/avif"
-
-        ]
-
-    };
-
+    // =====================================================
+    // SORTING
+    // =====================================================
 
     const SORT_OPTIONS = [
 
-        {
-            id: "name-asc",
-            name: "Name: A–Z"
-        },
-
-        {
-            id: "name-desc",
-            name: "Name: Z–A"
-        },
-
-        {
-            id: "rarity-desc",
-            name: "Highest rarity"
-        },
-
-        {
-            id: "rarity-asc",
-            name: "Lowest rarity"
-        },
-
-        {
-            id: "finish-desc",
-            name: "Rarest finish"
-        },
-
-        {
-            id: "odds-desc",
-            name: "Rarest probability"
-        },
-
-        {
-            id: "owned-desc",
-            name: "Most owned"
-        },
-
-        {
-            id: "created-desc",
-            name: "Recently created"
-        },
-
-        {
-            id: "acquired-desc",
-            name: "Recently acquired"
-        }
+        { id: "newest", name: "Newest" },
+        { id: "oldest", name: "Oldest" },
+        { id: "name", name: "Name A–Z" },
+        { id: "rarity-desc", name: "Highest rarity" },
+        { id: "rarity-asc", name: "Lowest rarity" },
+        { id: "finish-desc", name: "Highest finish" },
+        { id: "finish-asc", name: "Lowest finish" },
+        { id: "quantity", name: "Most owned" },
+        { id: "chance", name: "Lowest probability" }
 
     ];
+
+
+    // =====================================================
+    // INITIAL CARDS
+    // =====================================================
+
+    const INITIAL_CARDS = [];
 
 
     return {
@@ -316,18 +403,16 @@ window.ARCHIVE_DATA = (() => {
         CONFIG,
 
         RARITIES,
-
         FINISHES,
+        EFFECTS,
 
+        DEFAULT_EFFECT,
         DEFAULT_SETTINGS,
-
         DEFAULT_STATS,
-
         DEFAULT_CARD,
 
         SORT_OPTIONS,
-
-        INITIAL_CARDS: []
+        INITIAL_CARDS
 
     };
 
