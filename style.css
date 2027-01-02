@@ -3441,3 +3441,210 @@ body[data-animations="false"] .card-effect-layer {
     }
 
 }
+
+/* =========================================================
+   REFINED RARITY INSIGNIA
+   ========================================================= */
+
+.card-rarity-crest {
+
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 17%;
+    aspect-ratio: 1.65;
+
+    flex-shrink: 0;
+
+    margin-top: 1%;
+    margin-left: 1%;
+
+    padding: 1% 0;
+
+    color: var(--rarity-light);
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #0b0b1080 25%,
+        #0b0b1080 75%,
+        transparent
+    );
+
+    border: none;
+    border-radius: 0;
+
+    box-shadow: none;
+
+}
+
+/* Remove the large rarity symbol. */
+
+.crest-symbol {
+    display: none;
+}
+
+/* Elegant Roman numeral. */
+
+.crest-rank {
+
+    position: relative;
+
+    margin: 0;
+
+    font-family: Georgia, "Times New Roman", serif;
+
+    font-size: 5.5cqw;
+    font-weight: normal;
+
+    line-height: 1;
+
+    letter-spacing: .12em;
+
+    color: var(--rarity-light);
+
+    text-shadow:
+        0 1px 3px #000,
+        0 0 5px var(--rarity-glow);
+
+}
+
+/* Fine engraved horizontal lines. */
+
+.card-rarity-crest::before,
+.card-rarity-crest::after {
+
+    content: "";
+
+    position: absolute;
+
+    left: 0;
+    right: 0;
+
+    height: 1px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--rarity-color) 25%,
+        var(--rarity-light) 50%,
+        var(--rarity-color) 75%,
+        transparent
+    );
+
+}
+
+.card-rarity-crest::before {
+    top: 0;
+}
+
+.card-rarity-crest::after {
+    bottom: 0;
+}
+
+
+/* =========================================================
+   REFINED NAMEPLATE ORNAMENT
+   ========================================================= */
+
+.card-ornamental-divider {
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 86%;
+
+    gap: 0;
+
+    margin: 3.5% 0 2.5%;
+
+    color: var(--metal-light);
+
+}
+
+.card-ornamental-divider::before,
+.card-ornamental-divider::after {
+
+    content: "";
+
+    flex: 1;
+
+    height: 1px;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        var(--metal-mid) 65%,
+        var(--metal-light)
+    );
+
+}
+
+.card-ornamental-divider::after {
+
+    transform: scaleX(-1);
+
+}
+
+.card-divider-engraving {
+
+    display: block;
+
+    width: 19%;
+    height: auto;
+
+    flex-shrink: 0;
+
+    overflow: visible;
+
+    color: var(--metal-light);
+
+    filter: drop-shadow(0 1px 1px #0008);
+
+}
+
+
+/* =========================================================
+   SUBTLE TYPOGRAPHIC REFINEMENTS
+   ========================================================= */
+
+.card-edition {
+
+    font-size: 2.8cqw;
+
+    font-weight: 500;
+
+    letter-spacing: .18em;
+
+}
+
+.card-character-name {
+
+    font-weight: 500;
+
+    letter-spacing: -.025em;
+
+}
+
+.card-title-ribbon {
+
+    font-weight: normal;
+
+    letter-spacing: .035em;
+
+}
+
+.card-serial {
+
+    font-size: 2cqw;
+
+    letter-spacing: .12em;
+
+    opacity: .65;
+
+}
+
